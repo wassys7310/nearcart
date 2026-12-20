@@ -34,6 +34,9 @@ class Config:
     # blueprint's authenticated document route (doc #67/#80).
     UPLOAD_FOLDER = os.path.join(BASE_DIR, "app", "static", "uploads")
     PRIVATE_UPLOAD_FOLDER = os.path.join(BASE_DIR, "private_uploads")
+    # The login page offers the seeded demo accounts. Set to 0 for real use.
+    SHOW_DEMO_ACCOUNTS = os.environ.get("SHOW_DEMO_ACCOUNTS", "1") == "1"
+    BACKUP_FOLDER = os.environ.get("BACKUP_FOLDER", os.path.join(BASE_DIR, "backups"))
     MAX_CONTENT_LENGTH = 8 * 1024 * 1024  # 8 MB per request
 
     ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}

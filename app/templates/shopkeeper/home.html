@@ -1,125 +1,57 @@
-<div class="max-w-5xl mx-auto px-4 py-8">
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}My shop{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "shopkeeper/_nav.html" %}
 
-  <div class="flex items-center justify-between mb-6 flex-wrap gap-3 fade-up" style="animation-delay:.02s">
-    <div>
-      <h1 class="text-2xl font-bold text-ink">{{ shop.name }}</h1>
-      <div class="flex items-center gap-2 mt-1">
-        
-          <span class="badge badge-verified">✓ Verified</span>
-          <span class="badge badge-pending">Pending Verification</span>
-          <span class="badge badge-pending">Correction needed</span>
-          <span class="badge badge-danger">Rejected</span>
-          <span class="badge badge-danger">Suspended</span>
-        <span class="text-sm text-stone-500">Here's how things are going today.</span>
-      </div>
-    </div>
-    <a href="{{ url_for('shopkeeper.products') }}" class="bg-bazaar-700 text-white px-4 py-2 rounded-md font-semibold hover:bg-bazaar-800 transition-colors">+ Add Product</a>
+  <div class="flex items-start justify-between flex-wrap gap-4 mb-6">
+    <div><h1 class="page-title">{{ shop.name }}</h1>
+      <div class="pill-row mt-2">{% if shop.is_verified %}<span class="badge badge-verified">✓ Verified, customers can see you</span>{% else %}{{ ui.status(shop.verification_status) }}{% endif %}{{ ui.open_badge(shop) }}</div></div>
+    <div class="flex gap-2"><a href="{{ url_for('shopkeeper.products', add=1) }}" class="btn btn-primary">+ Add product</a>
+      <a href="{{ url_for('product.shop_profile', shop_id=shop.id) }}" class="btn btn-outline">See my page</a></div>
   </div>
 
-<div class="card p-4 mb-6 border-clay-300 bg-clay-50 text-clay-800 text-sm fade-up" style="animation-delay:.05s">
-      <strong>Admin note:</strong> {{ shop.verification_notes }}
-    </div>
+  {% if not shop.is_verified %}
+    <div class="notice notice-warm mb-6"><span>⏳</span><span>{% if shop.verification_status == "PENDING" %}NearCart is checking your shop. You can add products now; customers see them after approval.{% elif shop.verification_status == "SUSPENDED" %}Your shop is suspended, so customers can't see it.{% else %}NearCart needs something from you before your shop can go live.{% endif %}{% if shop.verification_notes %} <b>Note from NearCart:</b> {{ shop.verification_notes }}{% endif %}</span></div>
+  {% endif %}
 
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8" data-stagger>
-    <div class="stat-card">
-      <div class="flex items-center justify-between">
-        <span class="icon-badge">📦</span>
-      </div>
-      <div class="text-2xl font-extrabold mt-2"><span data-count="{{ product_count }}">0</span></div>
-      <div class="text-xs text-stone-500 mt-1">Products</div>
-    </div>
-    <div class="stat-card stat-card-accent">
-      <div class="flex items-center justify-between">
-        <span class="text-lg">🗓️</span>
-      </div>
-      <div class="text-2xl font-extrabold mt-2"><span data-count="{{ new_reservations }}">0</span></div>
-      <div class="stat-label text-xs mt-1">New Reservations</div>
-    </div>
-    <div class="stat-card stat-card-warm">
-      <div class="flex items-center justify-between">
-        <span class="text-lg">💬</span>
-      </div>
-      <div class="text-2xl font-extrabold mt-2"><span data-count="{{ unread_messages }}">0</span></div>
-      <div class="stat-label text-xs mt-1">Unread Messages</div>
-    </div>
-    <div class="stat-card">
-      <div class="flex items-center justify-between">
-        <span class="icon-badge">★</span>
-      </div>
-      <div class="text-2xl font-extrabold mt-2 text-ink">
-        {% if shop.rating_average %}<span data-count="{{ shop.rating_average }}" data-decimals="1">0</span>★{% else %}—{% endif %}
-      </div>
-      <div class="text-xs text-stone-500 mt-1">Shop Rating ({{ shop.review_count }})</div>
-    </div>
+  <div class="grid sm:grid-cols-2 gap-4 mb-8">
+    <a href="{{ url_for('shopkeeper.reservations') }}" class="stat-card stat-card-accent card-link flex items-center gap-4"><span class="text-4xl font-black">{{ new_reservations }}</span><span><b class="text-lg">new order{{ "s" if new_reservations != 1 }}</b><br>{{ "Answer soon, customers are waiting" if new_reservations else "Nothing waiting" }}</span></a>
+    <a href="{{ url_for('shopkeeper.messages') }}" class="stat-card card-link flex items-center gap-4"><span class="text-4xl font-black {% if unread_messages %}text-clay-700{% endif %}">{{ unread_messages }}</span><span><b class="text-lg">unread message{{ "s" if unread_messages != 1 }}</b><br><span class="text-stone-600">Customers ask before they visit</span></span></a>
   </div>
 
-  <div class="grid sm:grid-cols-4 gap-3 mb-10" data-stagger>
-    <a href="{{ url_for('shopkeeper.products') }}" class="quick-action">
-      <span class="icon-badge">📦</span>
-      <div>
-        <div class="text-sm font-semibold text-ink">Products</div>
-        <div class="text-xs text-stone-500">Manage catalog</div>
-      </div>
-    </a>
-    <a href="{{ url_for('shopkeeper.services') }}" class="quick-action">
-      <span class="icon-badge">🔧</span>
-      <div>
-        <div class="text-sm font-semibold text-ink">Services</div>
-        <div class="text-xs text-stone-500">Offerings & pricing</div>
-      </div>
-    </a>
-    <a href="{{ url_for('shopkeeper.reservations') }}" class="quick-action">
-      <span class="icon-badge">🗓️</span>
-      <div>
-        <div class="text-sm font-semibold text-ink">Reservations</div>
-        <div class="text-xs text-stone-500">{{ new_reservations }} awaiting you</div>
-      </div>
-    </a>
-    <a href="{{ url_for('shopkeeper.messages') }}" class="quick-action">
-      <span class="icon-badge">💬</span>
-      <div>
-        <div class="text-sm font-semibold text-ink">Messages</div>
-        <div class="text-xs text-stone-500">{{ unread_messages }} unread</div>
-      </div>
-    </a>
+  <h2 class="section-title mb-3">Today</h2>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+    {% for label, value in [
+      ("Orders received", today.orders), ("Collected", today.collected), ("Sales (demo)", today.sales | money), ("Open orders", today.active),
+      ("Page visits", today.views), ("Stock updates by staff", today.stock_updates), ("Products listed", today.products), ("Units available", today.units)] %}
+      <div class="stat-card"><div class="text-2xl font-black">{{ value }}</div><div class="text-stone-600">{{ label }}</div></div>
+    {% endfor %}
   </div>
 
-  <div class="card p-5 mb-10 fade-up" style="animation-delay:.1s">
-    <div class="font-bold text-ink mb-3">This week at a glance</div>
-    <div class="space-y-3">
-      <div>
-        <div class="flex justify-between text-xs text-stone-500 mb-1">
-          <span>New reservations</span><span>{{ new_reservations }}</span>
-        </div>
-        <div class="meter-track"><div class="meter-fill" data-width="{{ [new_reservations * 12, 100] | min }}%"></div></div>
-      </div>
-      <div>
-        <div class="flex justify-between text-xs text-stone-500 mb-1">
-          <span>Unread messages</span><span>{{ unread_messages }}</span>
-        </div>
-        <div class="meter-track"><div class="meter-fill" data-width="{{ [unread_messages * 12, 100] | min }}%"></div></div>
-      </div>
-      <div>
-        <div class="flex justify-between text-xs text-stone-500 mb-1">
-          <span>Rating ({{ shop.review_count }} reviews)</span><span>{{ shop.rating_average or "—" }}{% if shop.rating_average %}★{% endif %}</span>
-        </div>
-        <div class="meter-track"><div class="meter-fill" data-width="{{ ((shop.rating_average or 0) / 5 * 100) | round(1) }}%"></div></div>
-      </div>
-    </div>
+  <div class="grid lg:grid-cols-2 gap-6 mb-8">
+    <section class="card p-5">
+      <h2 class="section-title">How busy is your shop?</h2>
+      <p class="text-stone-600 mb-3">{% if shop.crowd_is_manual and shop.crowd_label %}Customers see: <b>{{ shop.crowd_label }}</b>{% if shop.wait_minutes %}, {{ shop.wait_minutes }} min wait{% endif %}. You set this {{ shop.crowd_updated_at | timeago }}.{% elif shop.crowd_label %}Customers see our estimate: <b>{{ shop.crowd_label }}</b>.{% else %}Shown to customers while you are open.{% endif %}</p>
+      <form method="post" action="{{ url_for('shopkeeper.update_crowd') }}">
+        {% include "partials/csrf.html" %}
+        <div class="flex items-center gap-2 mb-3"><label for="wait" class="font-bold">Waiting time</label><input id="wait" type="number" name="wait_minutes" min="0" max="240" class="field-input !w-24" placeholder="auto"><span>minutes</span></div>
+        <div class="pill-row">{% for key, label in crowd_levels.items() %}<button name="level" value="{{ key }}" class="btn {% if shop.crowd_is_manual and shop.crowd_level == key %}btn-primary{% else %}btn-outline{% endif %}">{{ label }}</button>{% endfor %}
+          {% if shop.crowd_is_manual %}<button name="level" value="AUTO" class="btn btn-ghost">Use the estimate</button>{% endif %}</div>
+      </form>
+    </section>
+
+    <section class="card p-5">
+      <div class="flex justify-between"><h2 class="section-title">Stock to check</h2><a href="{{ url_for('shopkeeper.stock') }}" class="link">All stock</a></div>
+      {% if restock %}
+        <ul class="mt-2">{% for r in restock %}<li class="kv"><span><b>{{ r.product.name }}</b><br><span class="text-sm text-stone-600">{{ r.available }} left{% if r.sold %}, {{ r.sold }} sold in 30 days{% endif %}</span></span><span class="badge {% if r.available %}badge-pending{% else %}badge-danger{% endif %} self-center">Add {{ r.suggested }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="text-stone-600 mt-2">Nothing is running low. Count your stock in Products to get reminders here.</p>{% endif %}
+    </section>
   </div>
 
-  <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><span class="icon-badge">★</span>Recent reviews</h2>
-    <div class="space-y-2" data-stagger>
-        <div class="card p-4 flex justify-between items-start gap-3">
-          <div class="flex gap-3">
-            <span class="avatar-circle">{{ (r.customer.name[0] if r.customer and r.customer.name else "?") | upper }}</span>
-            <div>
-              <div class="star-rating">{{ "★" * r.rating }}{{ "☆" * (5 - r.rating) }}</div>
-              <div class="text-sm text-stone-600 mt-1">{{ r.review_text or "No comment." }}</div>
-            </div>
-          </div>
-          <div class="text-xs text-stone-400 shrink-0">{{ r.created_at | timeago }}</div>
-        </div>
-    </div>
-    <p class="text-sm text-stone-500">No reviews yet.</p>
+  <div class="flex justify-between mb-3"><h2 class="section-title">Latest reviews</h2><a href="{{ url_for('shopkeeper.reviews') }}" class="link">Read and reply</a></div>
+  {% for r in recent_reviews %}<div class="card p-4 mb-3"><div class="flex justify-between gap-3"><span>{{ ui.stars(r.rating) }} <b class="ml-1">{{ r.user.name }}</b></span><span class="text-sm text-stone-600">{{ r.created_at | timeago }}</span></div>{% if r.review_text %}<p>{{ r.review_text }}</p>{% endif %}</div>
+  {% else %}<p class="text-stone-600">No reviews yet.</p>{% endfor %}
 </div>
+{% endblock %}

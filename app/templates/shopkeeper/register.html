@@ -1,11 +1,16 @@
-<div class="max-w-3xl mx-auto px-4 py-10">
-  <h1 class="text-2xl font-bold text-ink mb-1">List Your Business on NearCart</h1>
+{% extends "base.html" %}
+{% block title %}List Your Business{% endblock %}
+{% block content %}
+<div class="page page-mid">
+  <h1 class="page-title">List Your Business on NearCart</h1>
   <p class="text-stone-500 text-sm mb-6">Get discovered by customers nearby. Start simple &mdash; you can add more later.</p>
 
   <!-- Progress indicator -->
   <div class="mb-8">
     <div class="flex items-center gap-1.5 mb-3" id="progress-dots" role="progressbar" aria-valuemin="1" aria-valuemax="9" aria-valuenow="1">
+      {% for label in ["Owner","Shop","Category","Offerings","Documents","Images","Location","Password","Review"] %}
         <span class="progress-dot flex-1" data-step="{{ loop.index }}" aria-hidden="true"></span>
+      {% endfor %}
     </div>
     <div class="text-xs font-semibold text-stone-500" id="step-caption" aria-live="polite">
       Step <span id="step-caption-num">1</span> of 9 &middot; <span id="step-caption-label">Owner</span>
@@ -13,7 +18,10 @@
   </div>
 
   <form method="post" enctype="multipart/form-data" class="card p-6" id="register-form" novalidate>
+    {% include "partials/csrf.html" %}
     <input type="hidden" name="registration_method" value="SELF">
+
+    {% if form and form.get('errors_general') %}{% endif %}
 
     <!-- Step 1: Owner -->
     <section class="step" data-step="1" aria-labelledby="step1-h">
@@ -104,7 +112,9 @@
                   data-other-category-id="{{ other_category.id if other_category else '' }}"
                   class="field-input" aria-describedby="err-category_id">
             <option value="">Choose category</option>
+            {% for c in categories if not c.parent_id %}
               <option value="{{ c.id }}" {% if form and form.get('category_id')|string == c.id|string %}selected{% endif %}>{{ c.name if c.type != 'OTHER' else 'Other' }}</option>
+            {% endfor %}
           </select>
           <p class="field-error" id="err-category_id"></p>
         </div>
@@ -130,7 +140,15 @@
       </div>
       <!-- Subcategory data, grouped by parent category id, rendered server-side so JS never trusts stale options -->
       <script type="application/json" id="subcategory-data">
-        
+        {
+          {% for parent in categories if not parent.parent_id %}
+            "{{ parent.id }}": [
+              {% for c in categories if c.parent_id == parent.id %}
+                {"id": "{{ c.id }}", "name": {{ c.name|tojson }}}{% if not loop.last %},{% endif %}
+              {% endfor %}
+            ]{% if not loop.last %},{% endif %}
+          {% endfor %}
+        }
       </script>
     </section>
 
@@ -235,8 +253,8 @@
     </section>
 
     <div class="flex justify-between items-center mt-8 pt-4 border-t border-stone-200">
-      <button type="button" id="btn-prev" class="px-4 py-2 rounded-md border border-stone-300 text-stone-600 hover:bg-stone-100 transition-colors" onclick="regStep(-1)">Back</button>
-      <button type="button" id="btn-next" class="px-4 py-2 rounded-md bg-bazaar-700 text-white font-semibold hover:bg-bazaar-800 transition-colors" onclick="regStep(1)">Next</button>
+      <button type="button" id="btn-prev" class="btn btn-outline" onclick="regStep(-1)">Back</button>
+      <button type="button" id="btn-next" class="btn btn-primary" onclick="regStep(1)">Next</button>
       <button type="submit" id="btn-submit" class="hidden px-4 py-2 rounded-md bg-clay-600 text-white font-semibold hover:bg-clay-700 transition-colors">Submit for Verification</button>
     </div>
   </form>
@@ -245,5 +263,8 @@
     Already registered? <a href="{{ url_for('auth.login') }}" class="text-bazaar-700 font-semibold hover:underline">Log in</a>
   </div>
 </div>
+{% endblock %}
 
+{% block scripts %}
 <script src="{{ url_for('static', filename='js/register.js') }}"></script>
+{% endblock %}

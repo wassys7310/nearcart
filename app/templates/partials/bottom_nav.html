@@ -1,0 +1,11 @@
+{% import "partials/icons.html" as ic %}
+{% if nav.bottom %}
+<nav class="bottom-nav md:hidden print:hidden" aria-label="Quick links">
+  {% for endpoint, label, icon in nav.bottom %}
+    <a href="{{ url_for(endpoint) }}" class="{% if nav.active == endpoint %}is-active{% endif %}"
+       {% if nav.active == endpoint %}aria-current="page"{% endif %}>
+      {{ ic.icon(icon, "w-6 h-6") }}<span>{{ label }}</span>
+    </a>
+  {% endfor %}
+</nav>
+{% endif %}

@@ -1,27 +1,21 @@
 {% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
 {% block title %}{{ service.name }}{% endblock %}
 {% block content %}
-<div class="max-w-2xl mx-auto px-4 py-8">
-  <a href="{{ url_for('product.shop_profile', shop_id=service.shop_id) }}" class="text-sm text-stone-500 hover:underline">← {{ service.shop.name }}</a>
-  <div class="card p-6 mt-4">
-    <h1 class="text-2xl font-bold text-ink">{{ service.name }}</h1>
-    <div class="text-sm text-stone-500 mt-1">{{ service.shop.name }}{% if distance is not none %} · {{ distance | distance }} away{% endif %}</div>
-    <p class="text-stone-600 mt-4">{{ service.description or "" }}</p>
-    <div class="mt-4">
-      {% if service.price %}
-        <span class="text-xl font-bold">
-          {% if service.price_type == "STARTING_FROM" %}From {% elif service.price_type == "ESTIMATE" %}Est. {% endif %}₹{{ "%.0f"|format(service.price) }}
-        </span>
-      {% else %}
-        <span class="text-stone-400">Price on request</span>
-      {% endif %}
-      {% if service.duration %}<span class="text-stone-400 ml-2">· {{ service.duration }}</span>{% endif %}
+{% set shop = service.shop %}
+<div class="page page-narrow">
+  <a href="{{ url_for('product.shop_profile', shop_id=shop.id) }}" class="link">← {{ shop.name }}</a>
+  <section class="card p-6 mt-4">
+    <h1 class="page-title">{{ service.name }}</h1>
+    <div class="pill-row mt-2">{{ ui.open_badge(shop) }}{{ ui.crowd(shop) }}</div>
+    {% if service.description %}<p class="mt-3">{{ service.description }}</p>{% endif %}
+    <p class="text-2xl font-black mt-3">{% if service.price %}{{ {"STARTING_FROM": "From ", "ESTIMATE": "About "}.get(service.price_type, "") }}{% endif %}{{ service.price | money }}{% if service.duration %} <span class="text-base font-semibold text-stone-600">takes {{ service.duration }}</span>{% endif %}</p>
+    <div class="grid sm:grid-cols-2 gap-3 mt-5">
+      {% if current_user.is_customer %}<form method="post" action="{{ url_for('chat.start') }}">{% include "partials/csrf.html" %}<input type="hidden" name="shop_id" value="{{ shop.id }}"><button class="btn btn-primary w-full">💬 Ask about this</button></form>{% endif %}
+      {% if shop.phone %}<a href="tel:{{ shop.phone }}" class="btn btn-outline">📞 Call</a>{% endif %}
+      <a href="{{ directions_url }}" target="_blank" rel="noopener" class="btn btn-secondary">🧭 Get directions</a>
     </div>
-    <form method="post" action="{{ url_for('chat.start') }}" class="mt-6">
-      {% include "partials/csrf.html" %}
-      <input type="hidden" name="shop_id" value="{{ service.shop_id }}">
-      <button class="w-full bg-bazaar-700 text-white px-4 py-2.5 rounded-md font-semibold text-sm hover:bg-bazaar-800">💬 Chat about this service</button>
-    </form>
-  </div>
+  </section>
+  <section class="card p-6 mt-5"><h2 class="section-title mb-2">Plan your visit</h2>{% if shop.address %}<p class="mb-2">{{ shop.address }}</p>{% endif %}{% include "partials/visit_info.html" %}</section>
 </div>
 {% endblock %}

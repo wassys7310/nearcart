@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "admin/_nav.html" %}
+  <h1 class="page-title">Products</h1><p class="page-lead mb-4">Hide listings that are fake, unsafe or misleading. The shop is told why.</p>
+  <form method="get" class="flex gap-2 flex-wrap mb-5"><label for="ap-q" class="sr-only">Search</label><input id="ap-q" name="q" value="{{ q }}" placeholder="Product or shop name" class="field-input !w-72"><button class="btn btn-primary">Search</button><a href="{{ url_for('admin.products', hidden=none if only_hidden else 1) }}" class="btn btn-outline">{{ "Show all" if only_hidden else "Only hidden" }}</a></form>
+  {% if not products %}{{ ui.empty("🛍️", "No products found") }}{% else %}
+  <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th>Shop</th><th class="num">Price</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for p in products %}<tr><td><a class="link" href="{{ url_for('product.product_detail', product_id=p.id) }}">{{ p.name }}</a></td><td>{{ p.shop.name }}</td><td class="num">{{ p.discounted_price | money }}</td>
+      <td>{% if p.status == "BLOCKED" %}<span class="badge badge-danger">Hidden by us</span>{% elif p.status == "INACTIVE" %}<span class="badge badge-neutral">Hidden by shop</span>{% else %}<span class="badge badge-verified">Visible</span>{% endif %}</td>
+      <td>{% if p.status == "BLOCKED" %}<form method="post" action="{{ url_for('admin.product_action', product_id=p.id, action='restore') }}">{% include "partials/csrf.html" %}<button class="btn btn-outline btn-sm">Show again</button></form>
+        {% else %}<form method="post" action="{{ url_for('admin.product_action', product_id=p.id, action='hide') }}" class="flex gap-2">{% include "partials/csrf.html" %}<label class="sr-only" for="why-{{ p.id }}">Reason</label><input id="why-{{ p.id }}" name="reason" required maxlength="150" placeholder="Reason" class="field-input !min-h-[2.4rem] !py-1 min-w-[9rem]"><button class="btn btn-danger btn-sm">Hide</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</div>
+{% endblock %}

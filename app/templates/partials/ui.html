@@ -1,0 +1,67 @@
+{# Small building blocks shared by many pages. #}
+
+{% macro empty(emoji, title, text="", href=none, action=none) %}
+<div class="card empty-state">
+  <div class="text-4xl mb-2" aria-hidden="true">{{ emoji }}</div>
+  <p class="font-bold text-lg">{{ title }}</p>
+  {% if text %}<p class="text-stone-600 mt-1">{{ text }}</p>{% endif %}
+  {% if href %}<a href="{{ href }}" class="btn btn-primary mt-4">{{ action }}</a>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro stars(rating) %}<span class="star-rating" role="img" aria-label="{{ rating }} out of 5 stars">{{ "★" * rating }}{{ "☆" * (5 - rating) }}</span>{% endmacro %}
+
+{% macro status(value) %}
+<span class="badge {% if value in ('FULFILLED','DELIVERED','APPROVED','RESOLVED') %}badge-verified{% elif value in ('REJECTED','EXPIRED','SUSPENDED') %}badge-danger{% elif value in ('CANCELLED','DISMISSED') %}badge-neutral{% elif value == 'READY' %}badge-info{% else %}badge-pending{% endif %}">{{ value | status_label }}</span>
+{% endmacro %}
+
+{% macro thumb(product, size="w-16 h-16") %}
+{% if product and product.image %}
+  <img src="{{ url_for('static', filename='uploads/' + product.image) }}" alt="" class="{{ size }} rounded-lg object-cover border border-stone-200 shrink-0" loading="lazy">
+{% else %}
+  <div class="{{ size }} rounded-lg thumb-empty shrink-0" aria-hidden="true">{{ (product.category.slug if product and product.category else "") | category_emoji }}</div>
+{% endif %}
+{% endmacro %}
+
+{% macro stock(product) %}
+{% if product.tracks_inventory %}
+  {% if product.available_quantity > 0 %}<span class="badge {% if product.is_low_stock %}badge-pending{% else %}badge-verified{% endif %}">{% if product.is_low_stock %}Only {% endif %}{{ product.available_quantity }} in stock</span>
+  {% else %}<span class="badge badge-danger">Out of stock</span>{% endif %}
+{% elif product.availability_status == "AVAILABLE" %}<span class="badge badge-verified">Available</span>
+{% elif product.availability_status == "UNAVAILABLE" %}<span class="badge badge-danger">Out of stock</span>
+{% else %}<span class="badge badge-neutral">Ask the shop</span>{% endif %}
+{% endmacro %}
+
+{% macro price(product, size="text-lg") %}
+{% set off = product.effective_discount_percent %}
+<span class="inline-flex items-baseline gap-2 flex-wrap">
+  <span class="{{ size }} font-extrabold {% if product.price is none %}text-stone-600{% endif %}">{{ product.discounted_price | money }}</span>
+  {% if off and product.price %}<s class="text-sm text-stone-500">{{ product.price | money }}</s><span class="badge badge-offer">{{ off | int }}% off</span>{% endif %}
+</span>
+{% endmacro %}
+
+{% macro open_badge(shop) %}
+{% if shop.closed_today %}<span class="badge badge-neutral">Closed today</span>
+{% elif shop.is_open_now %}<span class="badge badge-verified">Open now</span>
+{% elif shop.is_open_now is false %}<span class="badge badge-neutral">Closed now</span>{% endif %}
+{% endmacro %}
+
+{% macro crowd(shop) %}
+{% if shop.crowd_label %}<span class="badge {% if shop.crowd_status == 'BUSY' %}badge-pending{% else %}badge-neutral{% endif %}">{{ shop.crowd_label }}{% if shop.wait_minutes %}, about {{ shop.wait_minutes }} min wait{% endif %}</span>{% endif %}
+{% endmacro %}
+
+{% macro score(match) %}
+<span class="score {% if match.score >= 75 %}score-high{% elif match.score >= 50 %}score-mid{% else %}score-low{% endif %}" title="Best Match Score out of 100">
+  <b>{{ match.score }}</b><small>match</small>
+</span>
+{% endmacro %}
+
+{% macro modal_open(id, title, width="max-w-lg") %}
+<div id="{{ id }}" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="{{ id }}-title">
+  <div class="modal-card {{ width }}">
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <h2 id="{{ id }}-title" class="font-extrabold text-xl">{{ title }}</h2>
+      <button type="button" class="icon-btn -mt-1 -mr-1" data-close aria-label="Close">✕</button>
+    </div>
+{% endmacro %}
+{% macro modal_close() %}</div></div>{% endmacro %}

@@ -1,114 +1,100 @@
 {% extends "base.html" %}
-{% block title %}Explore{% endblock %}
-{% block head %}<style>#explore-map{height:calc(100vh - 64px - 56px);}@media(max-width:768px){ #explore-map{height:50vh;} }</style>{% endblock %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Map{% endblock %}
+{% block head %}<style>
+  #explore-map { height: 46vh; z-index: 0; }
+  @media (min-width: 768px) { #explore-map { height: calc(100vh - 4.5rem); position: sticky; top: 4.5rem; } }
+</style>{% endblock %}
 {% block content %}
-<div class="border-b border-stone-200 bg-white">
-  <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-2 overflow-x-auto text-sm font-semibold">
-    {% for key, label in [("","All"),("SHOP","Shops"),("FOOD","Food"),("SERVICE","Services"),("SPECIALTY","Specialties")] %}
-      <a href="{{ url_for('customer.explore', category=key, q=q, lat=lat, lon=lon, radius=radius) }}"
-         class="px-3 py-1.5 rounded-md border whitespace-nowrap {% if category == key or (not category and not key) %}bg-bazaar-700 text-white border-bazaar-700{% else %}border-stone-300 text-stone-600 hover:bg-stone-100{% endif %}">{{ label }}</a>
-    {% endfor %}
-    <button onclick="nearcartUseMyLocation('{{ url_for('customer.explore') }}')" class="ml-auto px-3 py-1.5 rounded-md border border-bazaar-300 text-bazaar-700 whitespace-nowrap hover:bg-bazaar-50">📍 My location</button>
-  </div>
-  <div class="max-w-6xl mx-auto px-4 pb-3">
+<div class="grid md:grid-cols-[26rem_1fr]">
+  <div id="explore-map" class="md:order-2" role="region" aria-label="Map of shops"></div>
+
+  <div class="p-4 md:order-1">
+    <h1 class="page-title">Shops on the map</h1>
+    <form method="get" class="my-4" role="search">
+      {% for key, value in state.items() if key not in ("q",) %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <label for="map-q" class="sr-only">Shop or product type</label>
+      <div class="search-box"><input id="map-q" type="search" name="q" value="{{ q }}" placeholder="Shop name or type"><button class="btn btn-primary btn-sm">Find</button></div>
+    </form>
+
+    <div class="pill-row mb-3">
+      {% for key, label in [("","All"),("SHOP","Shops"),("FOOD","Food"),("SERVICE","Services"),("SPECIALTY","Local specials")] %}
+        <a href="{{ url_for('customer.explore', category=key or none, q=q or none, open_now='1' if open_now else none) }}"
+           class="pill {% if not chosen_category and (category or '') == key %}is-active{% endif %}">{{ label }}</a>
+      {% endfor %}
+      {% if chosen_category %}<a href="{{ url_for('customer.explore') }}" class="pill is-active">{{ chosen_category.slug | category_emoji }} {{ chosen_category.name }} ✕</a>{% endif %}
+      <a href="{{ url_for('customer.explore', **dict(state, open_now=none if open_now else '1')) }}" class="pill {% if open_now %}is-active{% endif %}">Open now</a>
+    </div>
     {% set radius_endpoint = "customer.explore" %}
     {% include "partials/radius_selector.html" %}
-  </div>
-</div>
+    <button type="button" onclick="nearcartUseMyLocation('{{ url_for('customer.explore') }}')" class="btn btn-secondary w-full mt-4">📍 Use my location</button>
 
-<div class="grid md:grid-cols-[380px_1fr]">
-  <div class="overflow-y-auto border-r border-stone-200 bg-white" style="max-height: calc(100vh - 64px - 56px);">
-    <div class="p-4">
-      <div class="text-xs font-semibold text-stone-400 mb-3">{{ shops|length }} result{{ "s" if shops|length != 1 }}</div>
-      {% if not shops %}
-        <div class="card p-6 text-center text-stone-500 text-sm">Nothing found nearby. Try a broader search radius or another category.</div>
-      {% endif %}
-      <div class="space-y-3">
-        {% for shop in shops %}
-          <div class="card p-4 cursor-pointer hover:border-bazaar-300" onclick="focusShop({{ shop.id }})" id="card-{{ shop.id }}">
-            <div class="flex justify-between items-start">
-              <div class="font-semibold">{{ shop.name }}</div>
-              {% if shop.is_verified %}<span class="badge badge-verified shrink-0">✓</span>{% endif %}
-            </div>
-            <div class="text-xs text-stone-500">{{ shop.display_category_name or "" }}</div>
-            <div class="text-sm text-stone-600 mt-1">
-              {% if shop.rating_average %}★ {{ shop.rating_average }} <span class="text-stone-400">({{ shop.review_count }})</span>{% endif %}
-              {% if shop.distance_km is not none %} · {{ shop.distance_km | distance }}{% endif %}
-              {% if shop.is_open_now is not none %}
-                <span class="badge {% if shop.is_open_now %}badge-verified{% else %}badge-neutral{% endif %} ml-1">{{ "Open" if shop.is_open_now else "Closed" }}</span>
-              {% endif %}
-            </div>
-            <div class="flex gap-2 mt-2">
-              <a href="{{ url_for('product.shop_profile', shop_id=shop.id) }}" class="text-xs font-semibold text-bazaar-700 hover:underline">View Shop</a>
-            </div>
-          </div>
-        {% endfor %}
-      </div>
+    <p class="font-bold mt-6 mb-3">{{ shops|length }} place{{ "s" if shops|length != 1 }} found</p>
+    {% if not shops %}{{ ui.empty("🗺️", "Nothing here", "Choose a bigger distance or another type.") }}{% endif %}
+    <div class="space-y-3">
+      {% for shop in shops %}
+        <div id="card-{{ shop.id }}" class="rounded-2xl">
+          {% include "partials/shop_card.html" %}
+          <button type="button" class="link text-sm px-2 py-1.5" onclick="focusShop({{ shop.id }})">Show on map</button>
+        </div>
+      {% endfor %}
     </div>
   </div>
-  <div id="explore-map"></div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script>
-  const lat = {{ lat if lat else "null" }};
-  const lon = {{ lon if lon else "null" }};
-</script>
 <script id="shops-json" type="application/json">
-{
-  "shops": [
-    {% for shop in shops %}
-    {
-      "id": {{ shop.id }}, "name": {{ shop.name | tojson }},
-      "lat": {{ shop.latitude }}, "lon": {{ shop.longitude }},
-      "distance": {{ (shop.distance_km | round(1)) if shop.distance_km is not none else "null" }},
-      "rating": {{ shop.rating_average if shop.rating_average else "null" }},
-      "verified": {{ "true" if shop.is_verified else "false" }},
-      "url": {{ url_for('product.shop_profile', shop_id=shop.id) | tojson }}
-    }{% if not loop.last %},{% endif %}
-    {% endfor %}
-  ]
-}
+[{% for shop in shops %}{
+  "id": {{ shop.id }}, "name": {{ shop.name | tojson }}, "lat": {{ shop.latitude }}, "lon": {{ shop.longitude }},
+  "info": {{ ((("★ " ~ shop.rating_average ~ "  ") if shop.rating_average else "") ~ ((shop.distance_km | distance) if shop.distance_km is not none else "")) | tojson }},
+  "open": {{ shop.is_open_now | tojson }}, "url": {{ url_for('product.shop_profile', shop_id=shop.id) | tojson }}
+}{% if not loop.last %},{% endif %}{% endfor %}]
 </script>
-
 <script>
-  const data = JSON.parse(document.getElementById('shops-json').textContent);
-  const center = (lat && lon) ? [lat, lon] : (data.shops.length ? [data.shops[0].lat, data.shops[0].lon] : [25.1417, 85.5350]);
+  const shops = JSON.parse(document.getElementById('shops-json').textContent);
+  const me = {{ [lat, lon] | tojson if lat is not none else "null" }};
+  const center = me || (shops.length ? [shops[0].lat, shops[0].lon] : [25.1417, 85.5350]);
   const map = L.map('explore-map').setView(center, 14);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: 'OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
-
-  if (lat && lon) {
-    L.circleMarker([lat, lon], { radius: 8, color: '#0f766e', fillColor: '#14b8a6', fillOpacity: 1, weight: 2 })
-      .addTo(map).bindPopup('You are here');
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
+  if (me) {
+    L.circleMarker(me, { radius: 9, color: '#fff', fillColor: '#c2410c', fillOpacity: 1, weight: 3 }).addTo(map).bindPopup('You are here');
+    L.circle(me, { radius: {{ radius * 1000 }}, color: '#2563eb', weight: 1, fillOpacity: 0.04 }).addTo(map);
   }
 
-  const cluster = L.markerClusterGroup({ maxClusterRadius: 50 });
+  // Built from text nodes so a shop's name can never run as code.
+  function popup(shop) {
+    const box = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = shop.name;
+    const info = document.createElement('div');
+    info.textContent = shop.info + (shop.open === true ? '  Open now' : shop.open === false ? '  Closed now' : '');
+    const link = document.createElement('a');
+    link.href = shop.url; link.textContent = 'See this shop';
+    box.append(name, info, link);
+    box.style.fontSize = '1rem';
+    return box;
+  }
+  const cluster = L.markerClusterGroup({ maxClusterRadius: 45 });
   const markers = {};
-  data.shops.forEach(s => {
-    const marker = L.marker([s.lat, s.lon]);
-    marker.bindPopup(
-      `<div class="text-sm"><div class="font-semibold">${s.name}</div>` +
-      `${s.rating ? '★ ' + s.rating + ' · ' : ''}${s.distance !== null ? s.distance + ' km' : ''}` +
-      `<div class="mt-1"><a href="${s.url}" class="text-teal-700 font-semibold">View Shop →</a></div></div>`
-    );
-    marker.on('click', () => highlightCard(s.id));
-    markers[s.id] = marker;
+  shops.forEach((shop) => {
+    const marker = L.marker([shop.lat, shop.lon], { title: shop.name }).bindPopup(popup(shop));
+    marker.on('click', () => highlight(shop.id));
+    markers[shop.id] = marker;
     cluster.addLayer(marker);
   });
   map.addLayer(cluster);
 
   function focusShop(id) {
-    const marker = markers[id];
-    if (!marker) return;
-    map.setView(marker.getLatLng(), 16);
-    marker.openPopup();
-    highlightCard(id);
+    cluster.zoomToShowLayer(markers[id], () => markers[id].openPopup());
+    highlight(id);
+    if (window.innerWidth < 768) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  function highlightCard(id) {
-    document.querySelectorAll('[id^="card-"]').forEach(el => el.classList.remove('border-bazaar-500'));
+  function highlight(id) {
+    document.querySelectorAll('[id^="card-"]').forEach((el) => el.classList.remove('ring-4', 'ring-bazaar-300'));
     const card = document.getElementById('card-' + id);
-    if (card) { card.classList.add('border-bazaar-500'); card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    card.classList.add('ring-4', 'ring-bazaar-300');
+    if (window.innerWidth >= 768) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 </script>
 {% endblock %}

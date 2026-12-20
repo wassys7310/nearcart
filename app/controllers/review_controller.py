@@ -1,4 +1,4 @@
-from flask import Blueprint, request, redirect, url_for, flash, abort
+from flask import Blueprint, request, url_for, flash, abort
 from flask_login import login_required, current_user
 
 from app.extensions import db
@@ -9,7 +9,7 @@ from app.models.product import Product
 from app.models.service import Service
 from app.models.report import Report
 from app.services import recommendation_service, review_service
-from app.controllers.helpers import role_required
+from app.controllers.helpers import role_required, go_back
 
 review_bp = Blueprint("review", __name__, url_prefix="/review")
 
@@ -27,7 +27,7 @@ def submit():
 
     if not rating or rating < 1 or rating > 5:
         flash("Choose a rating between 1 and 5 stars.", "error")
-        return redirect(f.get("next") or url_for("customer.dashboard"))
+        return go_back(url_for("customer.dashboard"))
 
     # Backend-enforced eligibility (spec #5): only a genuinely completed
     # (collected) reservation with this shop/product qualifies — viewing a
@@ -37,18 +37,18 @@ def submit():
     if not reservation:
         flash("Reviews are only available after you've collected a reservation from this "
               "shop" + (" for this product" if product_id else "") + ".", "error")
-        return redirect(f.get("next") or url_for("customer.dashboard"))
+        return go_back(url_for("customer.dashboard"))
 
     if review_service.already_reviewed(current_user.id, shop_id, product_id=product_id):
         flash("You've already reviewed this. Thanks for your feedback!", "error")
-        return redirect(f.get("next") or url_for("customer.dashboard"))
+        return go_back(url_for("customer.dashboard"))
 
     review = Review(user_id=current_user.id, shop_id=shop_id, product_id=product_id,
                      service_id=service_id, rating=rating, review_text=text, verified=True)
     db.session.add(review)
     db.session.commit()
     flash("Thanks for your review!", "success")
-    return redirect(f.get("next") or url_for("customer.dashboard"))
+    return go_back(url_for("customer.dashboard"))
 
 
 @review_bp.route("/recommend", methods=["POST"])
@@ -59,10 +59,10 @@ def recommend():
     shop = Shop.query.get_or_404(f.get("shop_id"))
     if not review_service.is_eligible(current_user.id, shop.id):
         flash("You can recommend a shop after you've collected a reservation there.", "error")
-        return redirect(f.get("next") or url_for("product.shop_profile", shop_id=shop.id))
+        return go_back(url_for("product.shop_profile", shop_id=shop.id))
     recommendation_service.submit_recommendation(current_user, shop, f.get("recommended") == "yes", verified=True)
     flash("Thanks for letting other customers know!", "success")
-    return redirect(f.get("next") or url_for("product.shop_profile", shop_id=shop.id))
+    return go_back(url_for("product.shop_profile", shop_id=shop.id))
 
 
 @review_bp.route("/report", methods=["POST"])
@@ -83,4 +83,4 @@ def report():
     db.session.add(r)
     db.session.commit()
     flash("Thanks — our team will look into this.", "success")
-    return redirect(f.get("next") or url_for("customer.dashboard"))
+    return go_back(url_for("customer.dashboard"))

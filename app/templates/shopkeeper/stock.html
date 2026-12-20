@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Stock{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "shopkeeper/_nav.html" %}
+  <h1 class="page-title">Stock</h1>
+  <p class="page-lead mb-6">Add or remove units by barcode, and see every change that was made.</p>
+
+  <div class="grid lg:grid-cols-2 gap-6 mb-10">
+    <section class="card p-5">
+      <h2 class="section-title mb-3">Scan to add or remove</h2>
+      <div id="stock-box" class="hidden rounded-xl bg-stone-900 text-white min-h-40 p-4 text-center overflow-hidden mb-3"></div>
+      <form method="post" action="{{ url_for('shopkeeper.stock_scan') }}" class="space-y-4">
+        {% include "partials/csrf.html" %}
+        <div><label for="sc-code" class="field-label">Barcode</label><div class="flex gap-2"><input id="sc-code" name="barcode" required class="field-input" autocomplete="off"><button type="button" class="btn btn-outline" onclick="Scanner.start('stock-box', (code) => { document.getElementById('sc-code').value = code; document.getElementById('sc-qty').focus(); })">Camera</button></div></div>
+        <div><label for="sc-qty" class="field-label">How many?</label><input id="sc-qty" type="number" min="1" name="quantity" value="1" required class="field-input"></div>
+        <div class="grid grid-cols-2 gap-3"><button name="direction" value="in" class="btn btn-primary">+ Add stock</button><button name="direction" value="out" class="btn btn-outline">− Remove stock</button></div>
+      </form>
+    </section>
+    <section class="card p-5">
+      <h2 class="section-title">What to restock</h2>
+      <p class="text-stone-600 mb-2">Enough for two weeks at your recent pace.</p>
+      {% for r in restock %}<div class="kv"><span><b>{{ r.product.name }}</b><br><span class="text-sm text-stone-600">{{ r.available }} left, {{ r.sold }} sold in 30 days</span></span><span class="badge {% if r.available %}badge-pending{% else %}badge-danger{% endif %} self-center">Add {{ r.suggested }}</span></div>
+      {% else %}<p>You have enough of everything you count.</p>{% endfor %}
+    </section>
+  </div>
+
+  <div class="flex items-end justify-between flex-wrap gap-3 mb-3">
+    <h2 class="section-title">History</h2>
+    <form method="get"><label for="h-prod" class="sr-only">Show one product</label><select id="h-prod" name="product" data-autosubmit class="field-input"><option value="">All products</option>{% for p in products %}<option value="{{ p.id }}" {% if p.id == product_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></form>
+  </div>
+  {% if movements %}{% include "partials/movements.html" %}{% else %}{{ ui.empty("📦", "No changes yet", "Changes to your stock are listed here with who made them.") }}{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/scanner.js') }}"></script>{% endblock %}

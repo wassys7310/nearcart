@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Chat{% endblock %}
 {% block content %}
-<div class="max-w-2xl mx-auto px-4 py-6">
+<div class="page page-narrow">
   <div class="flex items-center justify-between mb-4">
     <div>
       <div class="font-bold text-lg">
@@ -20,7 +20,7 @@
     {% for m in conversation.messages %}
       <div class="max-w-[75%] {% if m.sender_id == current_user.id %}self-end bg-bazaar-700 text-white{% else %}self-start bg-stone-100 text-ink{% endif %} rounded-lg px-3 py-2 text-sm">
         {{ m.message }}
-        <div class="text-[10px] opacity-70 mt-1">{{ m.created_at | timeago }}</div>
+        <div class="text-xs opacity-70 mt-1">{{ m.created_at | timeago }}</div>
       </div>
     {% endfor %}
   </div>
@@ -44,8 +44,8 @@
   </div>
 
   <form id="send-form" class="flex gap-2">
-    <input id="message-input" placeholder="Type a message..." class="flex-1 border border-stone-300 rounded-md px-3 py-2 text-sm">
-    <button type="submit" class="bg-bazaar-700 text-white px-4 py-2 rounded-md font-semibold text-sm hover:bg-bazaar-800">Send</button>
+    <input id="message-input" placeholder="Type a message..." class="field-input flex-1">
+    <button type="submit" class="btn btn-primary">Send</button>
   </form>
 </div>
 {% endblock %}

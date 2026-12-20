@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Activity log{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "admin/_nav.html" %}
+  <h1 class="page-title">Activity log</h1><p class="page-lead mb-5">Important actions and who did them. Entries can't be edited.</p>
+  <section class="card p-5 mb-6"><div class="flex justify-between items-center flex-wrap gap-3"><div><h2 class="section-title">Backups</h2>
+      <p class="text-stone-600">{% if not can_backup %}This database is not SQLite, so back it up with mysqldump.{% elif backups %}Latest: {{ backups[0].made.strftime("%d %b %Y, %I:%M %p") }} ({{ backups[0].size_kb }} KB). {{ backups|length }} kept in the backups folder.{% else %}No backup yet.{% endif %} One is made automatically every day the app is used.</p></div>
+    {% if can_backup %}<form method="post" action="{{ url_for('admin.backup') }}">{% include "partials/csrf.html" %}<button class="btn btn-primary">Back up now</button></form>{% endif %}</div></section>
+  <form method="get" class="mb-4 max-w-sm"><label for="al" class="field-label">Show</label><select id="al" name="action" data-autosubmit class="field-input"><option value="">Everything</option>{% for key, label in labels.items() %}<option value="{{ key }}" {% if action == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>
+  {% if not entries %}{{ ui.empty("🕐", "Nothing recorded yet") }}{% else %}<div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th><th>Shop</th></tr></thead><tbody>
+    {% for e in entries %}<tr><td class="whitespace-nowrap">{{ e.created_at | localtime("%d %b, %I:%M %p") }}</td><td>{{ e.actor.name if e.actor else "System" }}</td><td><b>{{ labels.get(e.action, e.action) }}</b></td><td>{{ e.detail or "" }}</td><td>{{ e.shop.name if e.shop else "" }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</div>
+{% endblock %}

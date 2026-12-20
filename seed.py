@@ -267,11 +267,17 @@ def seed():
                                               created_at=now - timedelta(hours=i * 2)))
 
         db.session.commit()
+
+        import seed_online_offers
+        import seed_features
+        seed_online_offers.add_offers()
+        seed_features.run()
         print("Done. Seeded Sheikhpura Main Bazaar demo data.")
         print("Admin: admin@nearcart.local / admin123")
         print("Customer: priya@example.com / password123")
         print("Shopkeeper: gupta.electronics@example.com / password123")
         print("Delivery partner: ravi.rider@example.com / password123")
+        print("Business owner: owner@example.com / password123")
         print(f"New Tech Point ({newtech.id}) is left PENDING verification for the admin demo scenario.")
 
 

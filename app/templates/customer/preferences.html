@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}What matters to me{% endblock %}
+{% block content %}
+<div class="page page-narrow">
+  <h1 class="page-title">What matters to you?</h1>
+  <p class="page-lead mb-6">We use this to put the best shops for you first.</p>
+
+  <form method="post" class="space-y-8">
+    {% include "partials/csrf.html" %}
+    <fieldset>
+      <legend class="section-title mb-3">When I buy something, I want the</legend>
+      <div class="space-y-3">
+        <label class="big-choice"><input type="radio" name="priority" value="" {% if not preference or not preference.priority %}checked{% endif %}><b>A good balance of everything</b></label>
+        {% for key, label in priorities.items() %}
+          <label class="big-choice"><input type="radio" name="priority" value="{{ key }}" {% if preference and preference.priority == key %}checked{% endif %}><b>{{ label }}</b></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend class="section-title mb-3">I usually travel by</legend>
+      <div class="grid grid-cols-3 gap-3">
+        {% for key, m in travel_modes.items() %}
+          <label class="big-choice flex-col !text-center justify-center"><span class="text-3xl" aria-hidden="true">{{ m.icon }}</span>
+            <span class="flex items-center gap-2"><input type="radio" name="travel_mode" value="{{ key }}" {% if travel_mode == key %}checked{% endif %}><b>{{ m.label }}</b></span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    {% set custom = preference and preference.custom_weights %}
+    <details class="card p-5" {% if custom %}open{% endif %}>
+      <summary class="font-bold">Fine-tune the match score</summary>
+      <label class="flex items-center gap-3 mt-4 font-bold"><input type="checkbox" name="customise" value="1" class="w-5 h-5" {% if custom %}checked{% endif %}> Use my own settings below</label>
+      <p class="text-stone-600 mt-1 mb-4">These replace the choice above. Zero means it does not count at all.</p>
+      <div class="space-y-4">
+        {% for key, label in factors.items() %}
+          <div>
+            <div class="flex justify-between"><label for="w-{{ key }}" class="font-bold">{{ label }}</label><output id="o-{{ key }}">{{ weights[key] }}</output></div>
+            <input id="w-{{ key }}" type="range" name="{{ key }}" min="0" max="{{ max_weight }}" value="{{ weights[key] }}"
+                   oninput="document.getElementById('o-{{ key }}').value = this.value; this.form.customise.checked = true">
+          </div>
+        {% endfor %}
+      </div>
+    </details>
+
+    <button class="btn btn-primary btn-lg w-full">Save my choices</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}All branches{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "partials/section_nav.html" %}
+  <div class="flex justify-between items-start flex-wrap gap-4 mb-5">
+    <div><h1 class="page-title">{{ current_user.business_name or current_user.name }}</h1><p class="page-lead">{{ rows|length }} branch{{ "es" if rows|length != 1 }}</p></div>
+    <a href="{{ url_for('owner.add_branch') }}" class="btn btn-primary">+ Add branch</a>
+  </div>
+  {% if not rows %}{{ ui.empty("🏬", "Add your first branch", "Each branch gets its own login for the person who runs it.", url_for('owner.add_branch'), "Add branch") }}{% else %}
+
+  <div class="pill-row mb-5">{% for key, label in periods.items() %}<a href="{{ url_for('owner.home', days=key, sort=sort) }}" class="pill {% if days == key %}is-active{% endif %}">{{ label }}</a>{% endfor %}</div>
+  <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-8">
+    {% for label, value in [("Sales (demo)", totals.sales | money), ("Orders collected", totals.orders), ("Open orders", totals.active), ("Units in stock", totals.units), ("Low or out of stock", totals.low_stock)] %}
+      <div class="stat-card"><div class="text-2xl font-black">{{ value }}</div><div class="text-stone-600">{{ label }}</div></div>{% endfor %}
+  </div>
+
+  <h2 class="section-title">Compare branches</h2><p class="page-lead mb-3">Tap a heading to sort.</p>
+  <div class="table-wrap mb-10"><table class="table">
+    <thead><tr><th>Branch</th>{% for key, (label, _) in sorts.items() %}<th class="num {% if sort == key %}is-sorted{% endif %}"><a href="{{ url_for('owner.home', sort=key, days=days) }}">{{ label }}{% if sort == key %} ↓{% endif %}</a></th>{% endfor %}<th>Top product</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td class="min-w-[12rem]"><a class="link" href="{{ url_for('owner.branch', shop_id=r.shop.id) }}">{{ r.shop.name }}</a><div class="text-sm text-stone-600">{{ r.shop.locality or r.shop.city or "" }}</div>{% if not r.shop.is_verified %}{{ ui.status(r.shop.verification_status) }}{% endif %}</td>
+      <td class="num">{{ r.sales | money }}</td><td class="num">{{ r.orders }}</td><td class="num">{{ r.units }}</td>
+      <td class="num">{% if r.low_stock %}<span class="badge badge-pending">{{ r.low_stock }}</span>{% else %}0{% endif %}</td><td class="num">{{ r.active }}</td>
+      <td class="num whitespace-nowrap">{% if r.fulfilment_minutes is none %}–{% elif r.fulfilment_minutes >= 120 %}{{ (r.fulfilment_minutes / 60) | round(1) }} h{% else %}{{ r.fulfilment_minutes }} min{% endif %}</td>
+      <td class="num whitespace-nowrap">{{ "★ " ~ r.rating if r.rating else "New" }}</td><td>{{ r.top_product or "–" }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+
+  <div class="grid lg:grid-cols-2 gap-6">
+    <section class="card p-5"><h2 class="section-title mb-2">Best sellers</h2>
+      {% for name, count in top_products %}<div class="kv"><b>{{ name }}</b><span>{{ count }} sold</span></div>{% else %}<p class="text-stone-600">No sales in this period.</p>{% endfor %}</section>
+    <section class="card p-5"><h2 class="section-title mb-2">Staff activity, last 7 days</h2>
+      {% for a in staff %}<div class="kv"><span><b>{{ a.user.name }}</b><br><span class="text-sm text-stone-600">{{ a.shop.name }}</span></span><span class="text-right">{{ a.stock }} stock update{{ "s" if a.stock != 1 }}, {{ a.reservations }} order step{{ "s" if a.reservations != 1 }}<br><span class="text-sm text-stone-600">last {{ a.last | timeago }}</span></span></div>{% else %}<p class="text-stone-600">Nothing yet.</p>{% endfor %}</section>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

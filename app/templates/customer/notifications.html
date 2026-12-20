@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page page-narrow">
+  <h1 class="page-title mb-6">Notifications</h1>
+  {% if not notifications %}{{ ui.empty("🔔", "Nothing new", "News about your orders and messages shows up here.") }}{% endif %}
+  <div class="space-y-3">
+    {% for n in notifications %}
+      <{{ "a" if n.link else "div" }} {% if n.link %}href="{{ n.link }}"{% endif %} class="card {{ 'card-link' if n.link }} p-4 flex justify-between items-start gap-3 {% if n.id in fresh %}!border-bazaar-300 !bg-bazaar-50{% endif %}">
+        <div><b>{{ n.title }}</b>{% if n.id in fresh %} <span class="badge badge-info ml-1">New</span>{% endif %}{% if n.message %}<p>{{ n.message }}</p>{% endif %}</div>
+        <span class="text-sm text-stone-600 shrink-0">{{ n.created_at | timeago }}</span>
+      </{{ "a" if n.link else "div" }}>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

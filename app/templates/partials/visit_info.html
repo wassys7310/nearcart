@@ -1,0 +1,21 @@
+{# Opening hours, travel options, parking and entrance for `shop`. #}
+<dl>
+  <div class="kv"><dt>Today</dt><dd>{% if shop.todays_holiday %}Closed{% if shop.todays_holiday.reason %}: {{ shop.todays_holiday.reason }}{% endif %}{% elif shop.closed_today %}Closed{% else %}{{ shop.hours_range_label or "Hours not listed" }}{% endif %}</dd></div>
+  {% if shop.working_days %}<div class="kv"><dt>Open days</dt><dd>{{ shop.working_days }}</dd></div>{% endif %}
+  {% if shop.crowd_label %}<div class="kv"><dt>How busy</dt><dd>{{ shop.crowd_label }}{% if shop.wait_minutes %}, {{ shop.wait_minutes }} min wait{% endif %}<br><span class="text-sm font-semibold text-stone-600">{{ "Told by the shop" if shop.crowd_is_manual else "Estimated from orders" }}</span></dd></div>{% endif %}
+  {% if shop.parking_label %}<div class="kv"><dt>Parking</dt><dd>{{ shop.parking_label }}</dd></div>{% endif %}
+  {% for mode, level, label in shop.vehicle_access %}<div class="kv"><dt>{{ mode }}</dt><dd>{{ label }}</dd></div>{% endfor %}
+  {% if shop.entrance_note %}<div class="kv"><dt>Entrance</dt><dd>{{ shop.entrance_note }}</dd></div>{% endif %}
+</dl>
+{% if routes %}
+  <p class="font-bold mt-3 mb-2">{{ distance | distance }} from you</p>
+  <div class="grid grid-cols-3 gap-2 text-center">
+    {% for route in routes %}
+      <div class="rounded-xl border border-stone-200 p-2"><div class="text-2xl" aria-hidden="true">{{ route.icon }}</div><div class="text-sm">{{ route.label }}</div>
+        <b>{{ route.minutes }} min</b><div class="text-sm text-stone-600">{{ route.cost | money if route.cost else "Free" }}</div></div>
+    {% endfor %}
+  </div>
+  <p class="text-sm text-stone-600 mt-1">Estimates. Cost is for going there and back.</p>
+{% else %}
+  <button type="button" onclick="nearcartUseMyLocation(location.pathname)" class="link mt-2">Share my location to see travel time</button>
+{% endif %}

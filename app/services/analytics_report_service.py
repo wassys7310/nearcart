@@ -16,11 +16,18 @@ from app.models.reservation import Reservation
 from app.models.notification import ActivityEvent
 
 
+def _parse_date(value):
+    """Invalid or empty dates from the querystring mean "no bound"."""
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
 def _date_bounds(start=None, end=None):
-    if start:
-        start = datetime.strptime(start, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    start, end = _parse_date(start), _parse_date(end)
     if end:
-        end = datetime.strptime(end, "%Y-%m-%d").replace(hour=23, minute=59, second=59, tzinfo=timezone.utc)
+        end = end.replace(hour=23, minute=59, second=59)
     return start, end
 
 

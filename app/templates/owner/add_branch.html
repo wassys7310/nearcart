@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Add branch{% endblock %}
+{% block content %}
+<div class="page page-mid">
+  {% include "partials/section_nav.html" %}
+  <h1 class="page-title">Add a branch</h1><p class="page-lead mb-6">NearCart checks the branch before customers can see it.</p>
+  <form method="post" class="space-y-6">{% include "partials/csrf.html" %}
+    <section class="card p-5 space-y-4"><h2 class="section-title">The shop</h2>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div><label for="b-name" class="field-label">Branch name</label><input id="b-name" name="shop_name" value="{{ form.get('shop_name','') }}" required maxlength="150" class="field-input"></div>
+        <div><label for="b-cat" class="field-label">Type</label><select id="b-cat" name="category_id" required class="field-input"><option value="">Choose</option>{% for c in categories %}<option value="{{ c.id }}" {% if form.get('category_id') == c.id | string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+        <div class="sm:col-span-2"><label for="b-addr" class="field-label">Address</label><input id="b-addr" name="address" value="{{ form.get('address','') }}" class="field-input"></div>
+        <div><label for="b-loc" class="field-label">Area</label><input id="b-loc" name="locality" value="{{ form.get('locality','') }}" class="field-input"></div>
+        <div><label for="b-city" class="field-label">City</label><input id="b-city" name="city" value="{{ form.get('city','') }}" class="field-input"></div>
+        <div><label for="b-open" class="field-label">Opens</label><input id="b-open" type="time" name="opening_time" value="{{ form.get('opening_time','09:00') }}" class="field-input"></div>
+        <div><label for="b-close" class="field-label">Closes</label><input id="b-close" type="time" name="closing_time" value="{{ form.get('closing_time','20:00') }}" class="field-input"></div>
+        <div><label for="b-days" class="field-label">Open days</label><input id="b-days" name="working_days" value="{{ form.get('working_days','Mon-Sat') }}" class="field-input"></div></div>
+      <div><p class="field-label">Tap the map where the shop is</p><div id="branch-map" class="h-72 rounded-xl border border-stone-200" style="z-index:0"></div>
+        <button type="button" class="btn btn-secondary btn-sm mt-2" onclick="requestLocation((a, b) => place([a, b], true), () => showToast('We could not read your location. Tap the map instead.', 'error'))">I am at the shop now</button>
+        <input type="hidden" name="latitude" id="b-lat" value="{{ form.get('latitude','') }}"><input type="hidden" name="longitude" id="b-lon" value="{{ form.get('longitude','') }}"></div></section>
+    <section class="card p-5 space-y-4"><h2 class="section-title">Who runs it</h2><p class="text-stone-600">They log in with this to manage orders and stock.</p>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div><label for="b-man" class="field-label">Name</label><input id="b-man" name="manager_name" value="{{ form.get('manager_name','') }}" required class="field-input"></div>
+        <div><label for="b-phone" class="field-label">Phone number</label><input id="b-phone" type="tel" name="phone" value="{{ form.get('phone','') }}" class="field-input"></div>
+        <div><label for="b-email" class="field-label">Email</label><input id="b-email" type="email" name="email" value="{{ form.get('email','') }}" class="field-input"></div>
+        <div><label for="b-pw" class="field-label">First password</label><input id="b-pw" type="password" name="password" required minlength="6" autocomplete="new-password" class="field-input"></div></div></section>
+    <button class="btn btn-primary btn-lg w-full">Add this branch</button></form>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+  const latBox = document.getElementById('b-lat'), lonBox = document.getElementById('b-lon');
+  const map = L.map('branch-map').setView([25.1417, 85.5350], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
+  let pin = null;
+  function place(at, zoom) {
+    if (pin) pin.setLatLng(at); else pin = L.marker(at).addTo(map);
+    const point = pin.getLatLng();
+    latBox.value = point.lat.toFixed(6); lonBox.value = point.lng.toFixed(6);
+    if (zoom) map.setView(at, 16);
+  }
+  map.on('click', (e) => place(e.latlng));
+  if (latBox.value && lonBox.value) place([+latBox.value, +lonBox.value], true);
+</script>{% endblock %}

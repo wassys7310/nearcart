@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Demand & Supply Reports{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "admin/_nav.html" %}
+  <h1 class="page-title">Reports</h1>
+  <p class="text-sm text-stone-500 mb-6">Demand & Supply — generated from real search, reservation and catalogue data.</p>
+
+  <form method="get" action="{{ url_for('admin.insights') }}" class="card p-4 mb-6 flex flex-wrap items-end gap-3">
+    <div>
+      <label class="field-label">Report Type</label>
+      <select name="type" class="field-input">
+        <option value="demand" {% if report_type == "demand" %}selected{% endif %}>Demand Report</option>
+        <option value="supply" {% if report_type == "supply" %}selected{% endif %}>Supply Report</option>
+      </select>
+    </div>
+    <div>
+      <label class="field-label">Start Date</label>
+      <input type="date" name="start" value="{{ start }}" class="field-input">
+    </div>
+    <div>
+      <label class="field-label">End Date</label>
+      <input type="date" name="end" value="{{ end }}" class="field-input">
+    </div>
+    <button type="submit" class="btn btn-primary">Generate</button>
+    <div class="flex gap-2 ml-auto">
+      <a href="{{ url_for('admin.insights_export', fmt='pdf', type=report_type, start=start, end=end) }}"
+         class="btn btn-outline">📄 Generate PDF</a>
+      <a href="{{ url_for('admin.insights_export', fmt='excel', type=report_type, start=start, end=end) }}"
+         class="btn btn-outline">📊 Export Excel</a>
+    </div>
+  </form>
+
+  <div class="card overflow-x-auto">
+    {% if not rows %}
+      <div class="p-10 text-center text-stone-500 text-sm">No data available for this report and range yet.</div>
+    {% elif report_type == "demand" %}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Shop</th>
+            <th class="num">Views</th>
+            <th class="num">Reserve Requests</th>
+            <th class="num">Completed</th>
+            <th class="num">Price</th>
+            <th>Availability</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td class="font-medium">{{ r.product }}</td>
+              <td>{{ r.category }}</td>
+              <td>{{ r.shop }}</td>
+              <td class="num">{{ r.views }}</td>
+              <td class="num font-semibold">{{ r.reserve_requests }}</td>
+              <td class="num">{{ r.completed_reservations }}</td>
+              <td class="num">{{ "₹%.0f"|format(r.price) if r.price is not none else "—" }}</td>
+              <td><span class="badge {% if r.availability == 'AVAILABLE' %}badge-verified{% elif r.availability == 'UNAVAILABLE' %}badge-danger{% else %}badge-neutral{% endif %}">{{ r.availability }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Shop</th>
+            <th class="num">Price</th>
+            <th>Availability</th>
+            <th class="num">Rating</th>
+            <th class="num">Reviews</th>
+            <th>Last Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td class="font-medium">{{ r.product }}</td>
+              <td>{{ r.category }}</td>
+              <td>{{ r.shop }}</td>
+              <td class="num">{{ "₹%.0f"|format(r.price) if r.price is not none else "—" }}</td>
+              <td><span class="badge {% if r.availability == 'AVAILABLE' %}badge-verified{% elif r.availability == 'UNAVAILABLE' %}badge-danger{% else %}badge-neutral{% endif %}">{{ r.availability }}</span></td>
+              <td class="num">{{ r.rating or "—" }}</td>
+              <td class="num">{{ r.reviews }}</td>
+              <td>{{ r.last_updated | timeago if r.last_updated else "—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

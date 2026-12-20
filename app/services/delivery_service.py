@@ -7,7 +7,11 @@ from app.models.delivery import Delivery
 from app.models.user import User
 
 
-def request_delivery(reservation, drop_address, base_fee=25.0):
+#: Flat fee in rupees for delivery by a NearCart partner.
+BASE_DELIVERY_FEE = 25.0
+
+
+def request_delivery(reservation, drop_address, base_fee=BASE_DELIVERY_FEE):
     delivery = Delivery(
         reservation_id=reservation.id,
         pickup_address=reservation.shop.address,

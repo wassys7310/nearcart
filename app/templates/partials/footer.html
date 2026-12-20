@@ -1,12 +1,15 @@
-<footer class="border-t border-stone-200 bg-white mt-12">
-  <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row justify-between gap-4 text-sm text-stone-500">
+<footer class="border-t border-stone-200 bg-white mt-16 print:hidden">
+  <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row justify-between gap-4 text-sm text-stone-600">
     <div>
-      <div class="font-bold text-ink mb-1">NearCart</div>
-      <div>Your Local Bazaar, Mapped.</div>
+      <div class="font-extrabold text-ink">NearCart</div>
+      <div>Your local bazaar, mapped.</div>
     </div>
-    <div class="flex gap-6">
+    <div class="flex gap-6 flex-wrap">
       <a href="{{ url_for('main.about') }}" class="hover:text-bazaar-700">About</a>
-      <a href="{{ url_for('shopkeeper.register') }}" class="hover:text-bazaar-700">List your business</a>
+      {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('shopkeeper.register') }}" class="hover:text-bazaar-700">List your shop</a>
+        <a href="{{ url_for('owner.register') }}" class="hover:text-bazaar-700">For businesses with many shops</a>
+      {% endif %}
     </div>
   </div>
 </footer>

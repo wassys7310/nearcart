@@ -1,0 +1,12 @@
+{# Expects `p`. Optional: p.suggestion_reason, p.distance_km. #}
+{% import "partials/ui.html" as ui %}
+<a href="{{ url_for('product.product_detail', product_id=p.id) }}" class="card card-link p-4 flex gap-4">
+  {{ ui.thumb(p, "w-20 h-20") }}
+  <div class="min-w-0 flex-1">
+    <div class="font-bold leading-snug">{{ p.name }}</div>
+    <div class="text-sm text-stone-600 truncate">{{ p.shop.name }}{% if p.distance_km is not none %} · {{ p.distance_km | distance }}{% endif %}</div>
+    <div class="mt-1">{{ ui.price(p) }}</div>
+    <div class="mt-1">{{ ui.stock(p) }}</div>
+    {% if p.suggestion_reason %}<div class="text-xs text-stone-600 mt-2">{{ p.suggestion_reason }}</div>{% endif %}
+  </div>
+</a>

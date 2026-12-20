@@ -1,90 +1,45 @@
 {% extends "base.html" %}
 {% block title %}Receipt {{ reservation.receipt_number }}{% endblock %}
 {% block content %}
-<div class="max-w-md mx-auto px-4 py-8 print:py-0">
+{% set r = reservation %}
+<div class="page page-narrow print:pt-0">
   <div class="flex items-center justify-between mb-4 print:hidden">
-    <a href="{{ url_for('reservation.detail', reservation_id=reservation.id) }}" class="text-sm text-stone-500 hover:underline">← Back to reservation</a>
-    <button onclick="window.print()" class="text-sm font-semibold text-bazaar-700 hover:underline">🖨️ Print / Save PDF</button>
+    <a href="{{ url_for('reservation.detail', reservation_id=r.id) if current_user.id == r.customer_id else url_for('main.home') }}" class="link">← Back</a>
+    <button type="button" onclick="window.print()" class="btn btn-secondary btn-sm">🖨️ Print or save as PDF</button>
   </div>
-
-  <div class="card p-6">
-    <div class="text-center mb-4">
-      <div class="font-extrabold text-lg tracking-tight">NearCart</div>
-      <div class="text-xs text-stone-400">Digital Receipt</div>
+  <section class="card p-6">
+    <div class="text-center border-b border-dashed border-stone-300 pb-4 mb-3">
+      <div class="text-xl font-black">{{ r.shop.name }}</div>
+      {% if r.shop.address %}<div class="text-stone-600">{{ r.shop.address }}</div>{% endif %}
+      {% if r.shop.phone %}<div class="text-stone-600">{{ r.shop.phone }}</div>{% endif %}
+      <div class="font-bold mt-2">Digital receipt</div>
     </div>
-    <div class="border-t border-dashed border-stone-300 my-3"></div>
+    <dl>
+      <div class="kv"><dt>Receipt number</dt><dd>{{ r.receipt_number }}</dd></div>
+      {% if r.completed_at %}<div class="kv"><dt>Date</dt><dd>{{ r.completed_at | localtime }}</dd></div>{% endif %}
+      <div class="kv"><dt>Customer</dt><dd>{{ r.customer.name }}</dd></div>
+      <div class="kv"><dt>{{ r.product.name if r.product else "Item" }}</dt><dd>{{ r.quantity }} × {{ r.unit_price_snapshot | money }}</dd></div>
+      {% if r.product and r.product.warranty %}<div class="kv"><dt>Warranty</dt><dd>{{ r.product.warranty }}</dd></div>{% endif %}
+      <div class="kv"><dt>Payment</dt><dd>{{ "Online (demo)" if r.payment_method == "PAY_ONLINE_DEMO" else "At the shop" }}</dd></div>
+      <div class="kv"><dt>Received by</dt><dd>{{ "Delivery" if r.fulfilment_type == "DELIVERY" else "Pickup" }}</dd></div>
+      {% if r.delivery %}<div class="kv"><dt>Delivery fee</dt><dd>{{ r.delivery.delivery_fee | money }}</dd></div>{% endif %}
+      <div class="kv text-xl"><dt class="!text-ink font-black">Total for items</dt><dd class="!font-black">{{ r.total_price | money }}</dd></div>
+    </dl>
+    <p class="text-sm text-stone-600 text-center mt-4">{% if r.payment_method == "PAY_ONLINE_DEMO" %}Demo payment, no real money moved. {% endif %}Prototype receipt, not a tax invoice.</p>
+  </section>
 
-    <div class="flex justify-between text-sm mb-1">
-      <span class="text-stone-500">Receipt No.</span>
-      <span class="font-semibold">{{ reservation.receipt_number }}</span>
-    </div>
-    <div class="flex justify-between text-sm mb-1">
-      <span class="text-stone-500">Date</span>
-      <span>{{ reservation.completed_at.strftime("%d %b %Y, %I:%M %p") if reservation.completed_at else "" }}</span>
-    </div>
-    <div class="flex justify-between text-sm mb-1">
-      <span class="text-stone-500">Status</span>
-      <span class="badge badge-verified">COMPLETED</span>
-    </div>
-
-    <div class="border-t border-dashed border-stone-300 my-3"></div>
-
-    <div class="text-sm mb-1"><span class="text-stone-500">Shop</span></div>
-    <div class="font-semibold text-sm">{{ reservation.shop.name }}</div>
-    <div class="text-xs text-stone-500">{{ reservation.shop.address or "" }}</div>
-
-    <div class="border-t border-dashed border-stone-300 my-3"></div>
-
-    <div class="text-sm mb-1"><span class="text-stone-500">Customer</span></div>
-    <div class="font-semibold text-sm">{{ reservation.customer.name }}</div>
-
-    <div class="border-t border-dashed border-stone-300 my-3"></div>
-
-    <table class="w-full text-sm">
-      <thead>
-        <tr class="text-stone-400 text-xs">
-          <th class="text-left pb-1">Product</th>
-          <th class="text-right pb-1">Qty</th>
-          <th class="text-right pb-1">Unit Price</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td class="py-1">{{ reservation.product.name if reservation.product else "Item" }}</td>
-          <td class="text-right py-1">{{ reservation.quantity }}</td>
-          <td class="text-right py-1">{{ "₹%.0f"|format(reservation.unit_price_snapshot) if reservation.unit_price_snapshot is not none else "—" }}</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="border-t border-dashed border-stone-300 my-3"></div>
-
-    <div class="flex justify-between text-base font-bold mb-1">
-      <span>Total</span>
-      <span>{{ "₹%.0f"|format(reservation.total_price) if reservation.total_price is not none else "Price on request" }}</span>
-    </div>
-
-    <div class="border-t border-dashed border-stone-300 my-3"></div>
-
-    <div class="flex justify-between text-sm mb-1">
-      <span class="text-stone-500">Payment Method</span>
-      <span>{{ "Pay Online (Demo)" if reservation.payment_method == "PAY_ONLINE_DEMO" else "Pay at Shop" }}</span>
-    </div>
-    <div class="flex justify-between text-sm">
-      <span class="text-stone-500">Fulfilment</span>
-      <span>{{ "Delivery" if reservation.fulfilment_type == "DELIVERY" else "Pickup" }}</span>
-    </div>
-
-    {% if reservation.payment_method == "PAY_ONLINE_DEMO" %}
-      <p class="text-[11px] text-stone-400 mt-4 text-center">
-        DEMO PAYMENT — no real money was transferred. This receipt is a prototype
-        document, not a tax invoice.
-      </p>
-    {% else %}
-      <p class="text-[11px] text-stone-400 mt-4 text-center">
-        This is a prototype receipt, not a tax invoice.
-      </p>
-    {% endif %}
-  </div>
+  {% if current_user.id == r.customer_id %}
+  <section class="card p-6 mt-6 print:hidden" id="problem">
+    <h2 class="section-title">Problem with this purchase?</h2>
+    <p class="page-lead mb-4">Your complaint is sent together with receipt {{ r.receipt_number }}.</p>
+    <form method="post" action="{{ url_for('reservation.report_problem', reservation_id=r.id) }}" class="space-y-4">
+      {% include "partials/csrf.html" %}
+      <div><label for="p-type" class="field-label">What happened?</label>
+        <select id="p-type" name="report_type" class="field-input">{% for value, label in report_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+      <div><label for="p-text" class="field-label">Tell us more</label><textarea id="p-text" name="description" rows="3" required maxlength="1000" class="field-input"></textarea></div>
+      <button class="btn btn-primary">Send complaint</button>
+    </form>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}

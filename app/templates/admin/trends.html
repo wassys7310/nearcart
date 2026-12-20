@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Search trends{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "admin/_nav.html" %}
+  <h1 class="page-title">Search trends</h1><p class="page-lead mb-4">What people look for, and what the bazaar is missing. Searches are counted without saving who searched.</p>
+  <div class="pill-row mb-6">{% for d in [7, 30, 90] %}<a href="{{ url_for('admin.trends', days=d) }}" class="pill {% if days == d %}is-active{% endif %}">Last {{ d }} days</a>{% endfor %}</div>
+  <section class="card p-5 mb-6"><h2 class="section-title mb-3">Searches per day</h2>
+    {% set peak = [1, activity | map(attribute="searches") | max, activity | map(attribute="reservations") | max] | max %}
+    <div class="bars" role="img" aria-label="Searches per day for the last 14 days">{% for d in activity %}<div title="{{ d.day }}: {{ d.searches }} searches, {{ d.reservations }} orders, {{ d.collected }} collected"><i style="height: {{ (d.searches / peak * 100) | round(1) }}%"></i><span>{{ d.day if loop.first or loop.last or loop.index == 7 else "" }}&nbsp;</span></div>{% endfor %}</div></section>
+  <div class="grid lg:grid-cols-2 gap-6">
+    <section class="card p-5"><h2 class="section-title mb-2">Most searched</h2>
+      {% for s in searches %}<div class="kv"><span><b>{{ s.term | title }}</b><br><span class="text-sm text-stone-600">in stock at {{ s.in_stock | round | int }} place{{ 's' if s.in_stock | round | int != 1 }}</span></span><span>{{ s.count }}{% if s.previous %} <span class="text-sm">(was {{ s.previous }})</span>{% endif %}</span></div>{% else %}<p>No searches yet.</p>{% endfor %}</section>
+    <section class="card p-5"><h2 class="section-title mb-2">Supply gaps</h2><p class="text-stone-600">Searched, but usually not in stock anywhere nearby.</p>
+      {% for g in gaps %}<div class="kv"><b>{{ g.term | title }}</b><span>{{ g.missed }} of {{ g.count }} found nothing</span></div>{% else %}<p class="mt-2">No gaps right now.</p>{% endfor %}</section>
+    <section class="card p-5"><h2 class="section-title mb-2">Popular types of shop</h2>{% for c in categories %}<div class="kv"><b>{{ c.name }}</b><span>{{ c.count }} visits and orders</span></div>{% else %}<p>No visits yet.</p>{% endfor %}</section>
+    <section class="card p-5"><h2 class="section-title mb-2">Asked for by customers</h2>{% for r in requests %}<div class="kv"><b>{{ r.name | title }}</b><span>{{ r.request_count }} asked, {{ r.local_shops }} shop{{ "s" if r.local_shops != 1 }}</span></div>{% else %}<p>No requests yet.</p>{% endfor %}</section>
+  </div>
+</div>
+{% endblock %}

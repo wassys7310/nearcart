@@ -1,51 +1,26 @@
 {% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
 {% block title %}Reviews{% endblock %}
+{% macro review(r, about=none) %}
+<article class="card p-5 mb-4">
+  <div class="flex justify-between gap-3"><span>{{ ui.stars(r.rating) }} <b class="ml-1">{{ r.user.name }}</b>{% if about %} on {{ about }}{% endif %}</span><span class="text-sm text-stone-600">{{ r.created_at | timeago }}</span></div>
+  <p class="mt-1">{{ r.review_text or "No comment." }}</p>
+  <form method="post" action="{{ url_for('shopkeeper.reply_review', review_id=r.id) }}" class="mt-3 flex gap-2 flex-wrap">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="sr-only" for="reply-{{ r.id }}">Your reply</label>
+    <input id="reply-{{ r.id }}" name="reply" maxlength="1000" value="{{ r.reply_text or '' }}" placeholder="Write a public reply" class="field-input flex-1 min-w-[14rem]"><button class="btn btn-secondary">{{ "Update reply" if r.reply_text else "Reply" }}</button></form>
+</article>
+{% endmacro %}
 {% block content %}
-<div class="max-w-3xl mx-auto px-4 py-8">
+<div class="page page-mid">
   {% include "shopkeeper/_nav.html" %}
-  <h1 class="text-2xl font-bold text-ink mb-2">Reviews</h1>
-  <div class="flex items-center gap-4 mb-6 text-sm text-stone-600">
-    <span class="font-bold text-lg">{{ shop.rating_average or "—" }}{% if shop.rating_average %}★{% endif %}</span>
-    <span>{{ shop.review_count }} reviews</span>
-    {% if shop.recommendation_percentage is not none %}
-      <span>{{ shop.recommendation_percentage }}% recommend this business</span>
-    {% endif %}
+  <h1 class="page-title mb-4">Reviews</h1>
+  <div class="grid md:grid-cols-2 gap-4 mb-8">
+    <div class="stat-card"><div class="text-3xl font-black">{{ shop.rating_average or "No rating" }}{% if shop.rating_average %} <span class="star-rating">★</span>{% endif %}</div><p>{{ shop.review_count }} review{{ "s" if shop.review_count != 1 }}{% if shop.recommendation_percentage is not none %}, {{ shop.recommendation_percentage }}% recommend you{% endif %}</p></div>
+    <div class="stat-card"><b>{{ reliability.band_label }}</b><ul class="mt-1">{% for c in reliability.components %}<li>{{ "•" if c.ok is none else "✅" if c.ok else "⚠️" }} {{ c.label }}: {{ c.detail }}</li>{% endfor %}</ul></div>
   </div>
-
-  <h2 class="font-bold mb-3">Shop reviews</h2>
-  {% if not shop_reviews %}
-    <p class="text-sm text-stone-500 mb-6">No shop reviews yet.</p>
-  {% else %}
-    <div class="space-y-2 mb-8">
-      {% for r in shop_reviews %}
-        <div class="card p-4">
-          <div class="flex justify-between">
-            <div class="star-rating">{{ "★" * r.rating }}{{ "☆" * (5 - r.rating) }}</div>
-            <span class="text-xs text-stone-400">{{ r.created_at | timeago }}</span>
-          </div>
-          <div class="text-sm text-stone-600 mt-1">{{ r.review_text or "No comment." }}</div>
-          {% if r.verified %}<span class="badge badge-verified mt-2 inline-block">Verified interaction</span>{% endif %}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-
-  <h2 class="font-bold mb-3">Product reviews</h2>
-  {% if not product_reviews %}
-    <p class="text-sm text-stone-500">No product reviews yet.</p>
-  {% else %}
-    <div class="space-y-2">
-      {% for r in product_reviews %}
-        <div class="card p-4">
-          <div class="flex justify-between">
-            <div class="font-semibold text-sm">{{ r.product.name }}</div>
-            <span class="text-xs text-stone-400">{{ r.created_at | timeago }}</span>
-          </div>
-          <div class="star-rating">{{ "★" * r.rating }}{{ "☆" * (5 - r.rating) }}</div>
-          <div class="text-sm text-stone-600 mt-1">{{ r.review_text or "No comment." }}</div>
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
+  {% if not shop_reviews and not product_reviews %}{{ ui.empty("⭐", "No reviews yet", "Customers can review you after they collect an order.") }}{% endif %}
+  {% if shop_reviews %}<h2 class="section-title mb-3">About your shop</h2>{% for r in shop_reviews %}{{ review(r) }}{% endfor %}{% endif %}
+  {% if product_reviews %}<h2 class="section-title mt-8 mb-3">About your products</h2>{% for r in product_reviews %}{{ review(r, r.product.name) }}{% endfor %}{% endif %}
 </div>
 {% endblock %}

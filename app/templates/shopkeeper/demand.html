@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}What people want{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "shopkeeper/_nav.html" %}
+  <h1 class="page-title">What people want</h1>
+  <p class="page-lead mb-6">Real searches and requests on NearCart from the last 30 days. We never show who searched.</p>
+
+  <div class="grid lg:grid-cols-2 gap-6">
+    <section class="card p-5"><h2 class="section-title">Wanted, but no shop has it</h2><p class="text-stone-600 mb-2">A good chance to be the first.</p>
+      {% for r in gaps %}<div class="kv"><span><b>{{ r.name | title }}</b>{% if r.high_demand %} <span class="badge badge-pending">High demand</span>{% endif %}</span><span>{{ r.request_count }} asked</span></div>{% endfor %}
+      {% for g in search_gaps %}<div class="kv"><b>{{ g.term | title }}</b><span>searched {{ g.count }} time{{ "s" if g.count != 1 }}</span></div>{% endfor %}
+      {% if not gaps and not search_gaps %}<p>Nothing missing right now.</p>{% endif %}</section>
+    <section class="card p-5"><h2 class="section-title mb-2">Most searched</h2>
+      {% for s in searches %}<div class="kv"><b>{{ s.term | title }}</b><span>{{ s.count }} search{{ "es" if s.count != 1 }}{% if s.count > s.previous and s.previous %} <span class="text-nc-700 font-bold">▲ rising</span>{% endif %}</span></div>{% else %}<p>No searches yet.</p>{% endfor %}</section>
+    <section class="card p-5"><h2 class="section-title mb-2">Asked for by customers</h2>
+      {% for r in requests %}<div class="kv"><b>{{ r.name | title }}</b><span>{{ r.request_count }} asked, {{ r.local_shops }} shop{{ "s" if r.local_shops != 1 }} {{ "have" if r.local_shops != 1 else "has" }} it</span></div>{% else %}<p>No requests yet.</p>{% endfor %}</section>
+    <section class="card p-5"><h2 class="section-title mb-2">Popular types of shop</h2>
+      {% set top = (categories | map(attribute="count") | max) if categories else 1 %}
+      {% for c in categories %}<div class="mb-3"><div class="flex justify-between"><b>{{ c.name }}</b><span>{{ c.count }} visits</span></div><div class="meter-track"><div class="meter-fill" style="width: {{ (c.count / top * 100) | int }}%"></div></div></div>{% else %}<p>Not enough visits yet.</p>{% endfor %}</section>
+  </div>
+  <a href="{{ url_for('shopkeeper.products', add=1) }}" class="btn btn-primary mt-6">+ Add a product people want</a>
+</div>
+{% endblock %}

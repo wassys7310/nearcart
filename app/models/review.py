@@ -21,6 +21,10 @@ class Review(db.Model):
     verified = db.Column(db.Boolean, default=False)
     status = db.Column(db.String(20), default=ReviewStatus.ACTIVE)
 
+    # Public answer from the shop (one per review).
+    reply_text = db.Column(db.Text, nullable=True)
+    replied_at = db.Column(db.DateTime, nullable=True)
+
     created_at = db.Column(db.DateTime, default=utcnow)
 
     user = db.relationship("User")

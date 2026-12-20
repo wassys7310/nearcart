@@ -8,27 +8,33 @@ def is_enabled():
     return current_app.config.get("AI_ENABLED", False)
 
 
-def interpret_search_query(text):
-    """Very small rule-based fallback stand-in for an LLM-based interpreter.
-    Real integration point: call an external AI API here when enabled."""
-    text_lower = (text or "").lower()
-    cheap = any(w in text_lower for w in ["cheap", "sasta", "low price", "budget"])
-    near = "near me" in text_lower or "nearby" in text_lower or "nearby" in text_lower
-    cleaned = text_lower
-    for w in ["near me", "nearby", "cheap", "sasta", "chahiye", "please"]:
-        cleaned = cleaned.replace(w, "")
-    return {
-        "cleaned_query": cleaned.strip() or text,
-        "prefer_low_price": cheap,
-        "location_scoped": near,
-        "ai_used": is_enabled(),
-    }
-
-
 def suggest_product_from_image(image_path):
-    """Stub for AI-assisted product entry (doc #55/#78). Returns None when
-    AI is not configured so the merchant simply falls back to manual entry."""
+    """AI-assisted product entry (spec P3 #27).
+
+    Returns a dict describing what was recognised, ALWAYS tagged with its
+    source so the UI can be honest about it:
+      - source="AI"   : a real vision API produced this (only when enabled)
+      - source="DEMO" : no AI configured — this is a clearly-labelled
+                        placeholder the merchant must correct, never
+                        presented as a real recognition result.
+    The merchant always confirms/edits before the product is saved, so a
+    demo suggestion can never silently create wrong data.
+    """
     if not is_enabled():
-        return None
-    # Real implementation would call an external vision API here.
-    return None
+        return {
+            "source": "DEMO",
+            "name": "",
+            "brand": "",
+            "category": "",
+            "note": "Photo added. Automatic recognition is not connected in this demo, "
+                    "so please type the name and price.",
+        }
+    # Real implementation would call an external vision API here and return
+    # source="AI" with the recognised fields.
+    return {
+        "source": "DEMO",
+        "name": "",
+        "brand": "",
+        "category": "",
+        "note": "Photo added. Please type the name and price.",
+    }

@@ -1,30 +1,23 @@
-<div class="max-w-5xl mx-auto px-4 py-8">
-<h1 class="text-2xl font-bold text-ink mb-6">Platform Overview</h1>
-
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
-<!-- including labels for values  -->
-    <div class="card p-4">
-        <div class="text-2xl font-extrabold">{{ value }}</div>
-        <div class="text-xs text-stone-500 mt-1">{{ label }}</div>
-      </div>
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "admin/_nav.html" %}
+  <h1 class="page-title mb-5">Overview</h1>
+  <div class="grid sm:grid-cols-2 gap-4 mb-6">
+    <a href="{{ url_for('admin.verification') }}" class="stat-card card-link flex items-center gap-4 {% if stats.pending_businesses %}stat-card-warm{% endif %}"><span class="text-4xl font-black">{{ stats.pending_businesses }}</span><b class="text-lg">shop{{ "s" if stats.pending_businesses != 1 }} waiting for approval</b></a>
+    <a href="{{ url_for('admin.reports') }}" class="stat-card card-link flex items-center gap-4 {% if stats.open_reports %}stat-card-warm{% endif %}"><span class="text-4xl font-black">{{ stats.open_reports }}</span><b class="text-lg">open report{{ "s" if stats.open_reports != 1 }}</b></a>
   </div>
-
-  <h2 class="font-bold text-lg mb-3">Recent registrations</h2>
-  <div class="card overflow-hidden">
-    <table class="w-full text-sm">
-      <thead class="bg-stone-50 text-stone-500 text-xs uppercase"><tr>
-        <th class="text-left px-4 py-3">Shop</th><th class="text-left px-4 py-3">Category</th>
-        <th class="text-left px-4 py-3">Status</th><th class="text-left px-4 py-3">Registered</th>
-      </tr></thead>
-      <tbody>
-        <!-- recent shops searched in shops -->
-          <tr class="border-t border-stone-100">
-            <td class="px-4 py-3 font-semibold">{{ shop.name }}</td>
-            <td class="px-4 py-3 text-stone-500">{{ shop.category.name if shop.category else "" }}</td>
-            <td class="px-4 py-3"><span class="badge {% if shop.verification_status == 'APPROVED' %}badge-verified{% elif shop.verification_status == 'PENDING' %}badge-pending{% else %}badge-neutral{% endif %}">{{ shop.verification_status }}</span></td>
-            <td class="px-4 py-3 text-stone-400">{{ shop.created_at | timeago }}</td>
-          </tr>
-      </tbody>
-    </table>
+  <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
+    {% for label, value in [("Customers", stats.total_customers), ("Shops", stats.total_businesses), ("Approved shops", stats.verified_businesses), ("Products", stats.total_products), ("Orders", stats.total_reservations), ("Chats", stats.active_conversations)] %}
+      <div class="stat-card"><div class="text-2xl font-black">{{ value }}</div><div class="text-stone-600">{{ label }}</div></div>{% endfor %}
   </div>
+  <section class="card p-5 mb-8"><div class="flex justify-between mb-3"><h2 class="section-title">Searches per day</h2><a href="{{ url_for('admin.trends') }}" class="link">See trends</a></div>
+    {% set peak = [1, activity | map(attribute="searches") | max, activity | map(attribute="reservations") | max] | max %}
+    <div class="bars" role="img" aria-label="Searches per day for the last 14 days">{% for d in activity %}<div title="{{ d.day }}: {{ d.searches }} searches, {{ d.reservations }} orders, {{ d.collected }} collected"><i style="height: {{ (d.searches / peak * 100) | round(1) }}%"></i><span>{{ d.day if loop.first or loop.last or loop.index == 7 else "" }}&nbsp;</span></div>{% endfor %}</div></section>
+  <h2 class="section-title mb-3">Newest shops</h2>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Shop</th><th>Type</th><th>Status</th><th>Joined</th></tr></thead><tbody>
+    {% for shop in recent_shops %}<tr><td><a class="link" href="{{ url_for('admin.verification_detail', shop_id=shop.id) }}">{{ shop.name }}</a></td><td>{{ shop.display_category_name or "" }}</td><td>{{ ui.status(shop.verification_status) if shop.verification_status != "PENDING" else "Waiting for approval" }}</td><td>{{ shop.created_at | timeago }}</td></tr>{% endfor %}</tbody></table></div>
 </div>
+{% endblock %}

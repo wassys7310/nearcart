@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Scan pickup{% endblock %}
+{% block content %}
+<div class="page page-narrow">
+  {% include "shopkeeper/_nav.html" %}
+  <h1 class="page-title">Hand over an order</h1>
+  <p class="page-lead mb-6">Scan the QR on the customer's phone, or type their 6-digit code. Stock updates by itself.</p>
+  <section class="card p-5 mb-8">
+    <div id="pickup-box" class="hidden rounded-xl bg-stone-900 text-white min-h-56 p-4 text-center overflow-hidden mb-4"></div>
+    <button type="button" onclick="Scanner.start('pickup-box', (code) => { document.getElementById('token-input').value = code; document.getElementById('pickup-form').requestSubmit(); })" class="btn btn-primary btn-lg w-full">Scan the QR code</button>
+    <form method="post" id="pickup-form" action="{{ url_for('shopkeeper.pickup_verify') }}" class="mt-5 pt-5 border-t border-stone-200">
+      {% include "partials/csrf.html" %}
+      <label for="token-input" class="field-label">Or type the code</label>
+      <div class="flex gap-2"><input id="token-input" name="token" required autocomplete="off" placeholder="123456" class="field-input text-xl tracking-widest"><button class="btn btn-primary">Check</button></div>
+    </form>
+  </section>
+  <h2 class="section-title mb-3">Waiting to be collected</h2>
+  {% for r in ready %}<div class="card p-4 mb-3 flex gap-4 items-center">{{ ui.thumb(r.product) }}<div class="flex-1"><b>{{ r.product.name if r.product else "Item" }} × {{ r.quantity }}</b><div class="text-stone-600">{{ r.customer.name }}, ready {{ r.ready_at | timeago }}</div></div><b>{{ r.total_price | money }}</b></div>
+  {% else %}<p class="text-stone-600">Nothing is waiting. Orders you mark as ready show up here.</p>{% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/scanner.js') }}"></script>{% endblock %}

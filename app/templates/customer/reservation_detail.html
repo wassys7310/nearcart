@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Order {{ reservation.id }}{% endblock %}
+{% block content %}
+{% set r = reservation %}{% set shop = r.shop %}
+<div class="page page-narrow">
+  <a href="{{ url_for('customer.reservations') }}" class="link">← My orders</a>
+
+  <section class="card p-5 md:p-6 mt-4">
+    <div class="flex gap-4">
+      {{ ui.thumb(r.product, "w-20 h-20") }}
+      <div class="flex-1 min-w-0">
+        <h1 class="text-xl font-black">{{ r.product.name if r.product else "Order" }}</h1>
+        <p class="text-stone-600">{{ r.quantity }} from <a class="link" href="{{ url_for('product.shop_profile', shop_id=shop.id) }}">{{ shop.name }}</a></p>
+        <p class="mt-1"><b class="text-lg">{{ r.total_price | money }}</b> · {{ "Paid online (demo)" if r.payment_status == "PAID_DEMO" else "Pay online (demo)" if r.payment_method == "PAY_ONLINE_DEMO" else "Pay at the shop" }}</p>
+      </div>
+    </div>
+
+    {% set stages = [("PENDING","Asked"),("CONFIRMED","Confirmed"),("READY","Ready"),("FULFILLED","Done")] %}
+    {% set keys = stages | map(attribute=0) | list %}
+    {% if r.status in keys %}
+      {% set now = keys.index(r.status) %}
+      <ol class="flex gap-1.5 mt-6" aria-label="Order progress">
+        {% for key, label in stages %}
+          <li class="status-step {% if loop.index0 < now or r.status == 'FULFILLED' %}status-step-done{% elif loop.index0 == now %}status-step-active{% else %}status-step-pending{% endif %}" {% if loop.index0 == now %}aria-current="step"{% endif %}>{{ label }}</li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+
+    <div class="mt-6">
+    {% if r.status == "FULFILLED" %}
+      <div class="notice notice-success"><span>✅</span><span>{{ "Delivered" if r.fulfilment_type == "DELIVERY" else "Collected" }}. Thank you for shopping locally!</span></div>
+      <div class="grid sm:grid-cols-2 gap-3 mt-4">
+        <a href="{{ url_for('reservation.receipt', reservation_id=r.id) }}" class="btn btn-primary">🧾 See receipt</a>
+        <a href="{{ (url_for('product.product_detail', product_id=r.product_id) if r.product_id else url_for('product.shop_profile', shop_id=shop.id)) }}#reviews" class="btn btn-secondary">★ Write a review</a>
+      </div>
+      <a href="{{ url_for('reservation.receipt', reservation_id=r.id) }}#problem" class="link inline-block mt-4">Something wrong with this order?</a>
+
+    {% elif r.status == "PENDING" %}
+      <div class="notice notice-info"><span>⏳</span><span>We asked {{ shop.name }} to keep this for you. You will get a notification when they answer.</span></div>
+
+    {% elif r.status == "REJECTED" %}
+      <div class="notice notice-error"><span>✕</span><span>The shop could not accept this. {{ r.rejection_reason or "" }}</span></div>
+      {% if r.product %}<a href="{{ url_for('product.compare', q=r.product.name) }}" class="btn btn-primary mt-4">Find it at another shop</a>{% endif %}
+
+    {% elif r.status == "CANCELLED" %}
+      <div class="notice notice-info"><span>ℹ️</span><span>You cancelled this order.</span></div>
+
+    {% elif r.status == "EXPIRED" %}
+      <div class="notice notice-error"><span>⌛</span><span>Time ran out, so the shop stopped keeping this for you.</span></div>
+      {% if r.product %}<a href="{{ url_for('product.product_detail', product_id=r.product_id) }}" class="btn btn-primary mt-4">Reserve it again</a>{% endif %}
+
+    {% else %}
+      {% if r.seconds_remaining is not none and not r.delivery %}
+        <div class="rounded-2xl border-2 border-bazaar-200 bg-bazaar-50 p-5 text-center mb-5">
+          <p class="font-bold">{{ "Ready! Collect it within" if r.status == "READY" else "The shop is keeping it for you for" }}</p>
+          <div class="countdown-box text-3xl mt-1" data-countdown-seconds="{{ r.seconds_remaining }}">--:--</div>
+        </div>
+      {% endif %}
+
+      {% set choosing = not r.fulfilment_type and shop.delivery_enabled %}
+      {% if choosing %}
+        <h2 class="section-title mb-3">How do you want to get it?</h2>
+        <form method="post" action="{{ url_for('reservation.choose_fulfilment', reservation_id=r.id) }}" class="space-y-3">
+          {% include "partials/csrf.html" %}
+          <button name="choice" value="PICKUP" formnovalidate class="big-choice"><span class="text-3xl" aria-hidden="true">🚶</span><span><b>I will collect it</b><br><span class="text-sm text-stone-600">Free{% if routes %}, about {{ routes[1].minutes }} min by bike{% endif %}</span></span></button>
+          <div class="card p-4 space-y-3">
+            <label for="drop" class="field-label">Or have it delivered to</label>
+            <input id="drop" name="drop_address" required maxlength="255" value="{{ current_user.address or '' }}" placeholder="House, street, area" class="field-input">
+            <button name="choice" value="DELIVERY" class="btn btn-secondary w-full">🛵 Deliver it for {{ delivery_fee | money }}</button>
+          </div>
+        </form>
+      {% endif %}
+
+      {% if r.delivery %}
+        <h2 class="section-title mb-2">Delivery</h2>
+        <p>{{ ui.status(r.delivery.status) }}</p>
+        <dl class="mt-2"><div class="kv"><dt>To</dt><dd>{{ r.delivery.drop_address }}</dd></div>
+          <div class="kv"><dt>Delivery fee</dt><dd>{{ r.delivery.delivery_fee | money }}</dd></div>
+          {% if r.delivery.partner %}<div class="kv"><dt>Delivery partner</dt><dd>{{ r.delivery.partner.name }}</dd></div>{% endif %}</dl>
+
+      {% elif r.status == "READY" or not choosing %}
+        {% if r.status == "READY" %}
+          <div class="text-center {% if choosing %}mt-6{% endif %}">
+            <h2 class="section-title">Show this at the shop</h2>
+            {% if pickup_qr %}<div class="mx-auto mt-3 bg-white p-3 rounded-2xl border border-stone-200" style="width:230px;height:230px" role="img" aria-label="Pickup QR code">{{ pickup_qr | safe }}</div>{% endif %}
+            {% if r.pickup_code %}<p class="mt-3">Or tell them this code</p><p class="text-3xl font-black tracking-[0.3em]">{{ r.pickup_code }}</p>{% endif %}
+            <p class="text-sm text-stone-600 mt-1">It works once. Only show it when the item is in your hands.</p>
+          </div>
+        {% else %}
+          <div class="notice notice-info"><span>📦</span><span>The shop is getting it ready. Your pickup code appears here next.</span></div>
+        {% endif %}
+        <h2 class="section-title mt-6 mb-2">Getting there</h2>
+        {% if shop.address %}<p class="mb-2">{{ shop.address }}</p>{% endif %}
+        {% include "partials/visit_info.html" %}
+        <a href="{{ directions_url }}" target="_blank" rel="noopener" class="btn btn-secondary w-full mt-4">🧭 Get directions</a>
+      {% endif %}
+    {% endif %}
+    </div>
+
+    {% if r.status in ("PENDING", "CONFIRMED", "READY") %}
+      <form method="post" action="{{ url_for('reservation.cancel', reservation_id=r.id) }}" class="mt-6 text-center" data-confirm="Cancel this order?">
+        {% include "partials/csrf.html" %}<button class="link-danger">Cancel this order</button></form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

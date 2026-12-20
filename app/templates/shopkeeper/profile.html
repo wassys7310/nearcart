@@ -1,46 +1,94 @@
-<div class="max-w-3xl mx-auto px-4 py-8">
-  <h1 class="text-2xl font-bold text-ink mb-6">Shop Profile</h1>
+{% extends "base.html" %}
+{% block title %}My shop{% endblock %}
+{% block content %}
+<div class="page page-mid">
+  {% include "shopkeeper/_nav.html" %}
+  <h1 class="page-title mb-6">My shop</h1>
 
-  <form method="post" class="card p-6 space-y-4">
+  <form method="post" enctype="multipart/form-data" class="card p-6 space-y-5">
+    {% include "partials/csrf.html" %}
     <div>
-      <label class="block text-sm font-medium mb-1">Shop name</label>
-      <input name="shop_name" value="{{ shop.name }}" class="w-full border border-stone-300 rounded-md px-3 py-2">
+      <label class="field-label">Shop name</label>
+      <input name="shop_name" value="{{ shop.name }}" class="field-input">
     </div>
     <div>
-      <label class="block text-sm font-medium mb-1">Description</label>
-      <textarea name="description" rows="3" class="w-full border border-stone-300 rounded-md px-3 py-2">{{ shop.description or "" }}</textarea>
+      <label class="field-label">Description</label>
+      <textarea name="description" rows="3" class="field-input">{{ shop.description or "" }}</textarea>
     </div>
     <div class="grid sm:grid-cols-3 gap-4">
       <div>
-        <label class="block text-sm font-medium mb-1">Address</label>
-        <input name="address" value="{{ shop.address or '' }}" class="w-full border border-stone-300 rounded-md px-3 py-2">
+        <label class="field-label">Address</label>
+        <input name="address" value="{{ shop.address or '' }}" class="field-input">
       </div>
       <div>
-        <label class="block text-sm font-medium mb-1">Locality</label>
-        <input name="locality" value="{{ shop.locality or '' }}" class="w-full border border-stone-300 rounded-md px-3 py-2">
+        <label class="field-label">Locality</label>
+        <input name="locality" value="{{ shop.locality or '' }}" class="field-input">
       </div>
       <div>
-        <label class="block text-sm font-medium mb-1">City</label>
-        <input name="city" value="{{ shop.city or '' }}" class="w-full border border-stone-300 rounded-md px-3 py-2">
+        <label class="field-label">City</label>
+        <input name="city" value="{{ shop.city or '' }}" class="field-input">
       </div>
     </div>
     <div class="grid sm:grid-cols-3 gap-4">
       <div>
-        <label class="block text-sm font-medium mb-1">PIN code</label>
-        <input name="pincode" value="{{ shop.pincode or '' }}" class="w-full border border-stone-300 rounded-md px-3 py-2">
+        <label class="field-label">PIN code</label>
+        <input name="pincode" value="{{ shop.pincode or '' }}" class="field-input">
       </div>
       <div>
-        <label class="block text-sm font-medium mb-1">Opening time</label>
-        <input type="time" name="opening_time" value="{{ shop.opening_time or '' }}" class="w-full border border-stone-300 rounded-md px-3 py-2">
+        <label class="field-label">Opening time</label>
+        <input type="time" name="opening_time" value="{{ shop.opening_time or '' }}" class="field-input">
       </div>
       <div>
-        <label class="block text-sm font-medium mb-1">Closing time</label>
-        <input type="time" name="closing_time" value="{{ shop.closing_time or '' }}" class="w-full border border-stone-300 rounded-md px-3 py-2">
+        <label class="field-label">Closing time</label>
+        <input type="time" name="closing_time" value="{{ shop.closing_time or '' }}" class="field-input">
       </div>
     </div>
     <div>
-      <label class="block text-sm font-medium mb-1">Working days</label>
-      <input name="working_days" value="{{ shop.working_days or '' }}" class="w-full border border-stone-300 rounded-md px-3 py-2">
+      <label class="field-label">Working days</label>
+      <input name="working_days" value="{{ shop.working_days or '' }}" list="days" placeholder="Mon-Sat" class="field-input">
+      <datalist id="days"><option value="Mon-Sun"><option value="Mon-Sat"><option value="Mon-Fri"><option value="Tue-Sun"></datalist>
+    </div>
+
+    <div class="grid sm:grid-cols-3 gap-4">
+      <div><label class="field-label" for="sp-phone">Shop phone</label><input id="sp-phone" name="phone" value="{{ shop.phone or '' }}" maxlength="20" class="field-input"></div>
+      <div><label class="field-label" for="sp-email">Shop email</label><input id="sp-email" type="email" name="email" value="{{ shop.email or '' }}" class="field-input"></div>
+      <div><label class="field-label" for="sp-logo">Logo{% if shop.logo %} (change){% endif %}</label><input id="sp-logo" type="file" name="logo" accept=".png,.jpg,.jpeg,.webp" class="field-input"></div>
+    </div>
+    <div><label class="field-label" for="sp-entrance">How to find the entrance</label><input id="sp-entrance" name="entrance_note" value="{{ shop.entrance_note or '' }}" maxlength="160" placeholder="First floor, stairs next to the bakery" class="field-input"></div>
+
+    <div class="pt-4 border-t border-stone-100">
+      <h3 class="font-semibold text-ink mb-1">Parking &amp; access</h3>
+      <p class="text-xs text-stone-500 mb-3">Shown to customers as shop-provided info. Leave blank to hide.</p>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div>
+          <label class="field-label">Parking</label>
+          <select name="parking_type" class="field-input">
+            <option value="">Not specified</option>
+            <option value="AVAILABLE" {% if shop.parking_type == 'AVAILABLE' %}selected{% endif %}>Parking available</option>
+            <option value="LIMITED" {% if shop.parking_type == 'LIMITED' %}selected{% endif %}>Limited parking</option>
+            <option value="PAID" {% if shop.parking_type == 'PAID' %}selected{% endif %}>Paid parking</option>
+            <option value="NONE" {% if shop.parking_type == 'NONE' %}selected{% endif %}>No nearby parking</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Parking note <span class="text-stone-400 font-normal">(optional)</span></label>
+          <input name="parking_note" value="{{ shop.parking_note or '' }}" placeholder="e.g. 150m away" class="field-input">
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-3 mt-3">
+        {% for mode, field, val in [("Car","vehicle_car", shop.vehicle_car),("Bike","vehicle_bike", shop.vehicle_bike),("Walking","vehicle_walking", shop.vehicle_walking)] %}
+          <div>
+            <label class="field-label">{{ mode }}</label>
+            <select name="{{ field }}" class="field-input">
+              <option value="">—</option>
+              <option value="RECOMMENDED" {% if val == 'RECOMMENDED' %}selected{% endif %}>Recommended</option>
+              <option value="AVAILABLE" {% if val == 'AVAILABLE' %}selected{% endif %}>Available</option>
+              <option value="LIMITED" {% if val == 'LIMITED' %}selected{% endif %}>Limited</option>
+              <option value="DIFFICULT" {% if val == 'DIFFICULT' %}selected{% endif %}>Difficult</option>
+            </select>
+          </div>
+        {% endfor %}
+      </div>
     </div>
 
     <div>
@@ -51,15 +99,28 @@
     </div>
 
     <div>
-      <label class="block text-sm font-medium mb-1">Location</label>
+      <label class="field-label">Location</label>
       <div id="profile-map" class="h-64 rounded-md border border-stone-300"></div>
       <input type="hidden" name="latitude" id="p-lat" value="{{ shop.latitude }}">
       <input type="hidden" name="longitude" id="p-lon" value="{{ shop.longitude }}">
     </div>
 
-    <button type="submit" class="bg-bazaar-700 text-white px-5 py-2.5 rounded-md font-semibold hover:bg-bazaar-800">Save changes</button>
+    <button type="submit" class="btn btn-primary btn-lg w-full">Save changes</button>
   </form>
+
+  <section class="card p-6 mt-6" id="holidays">
+    <h2 class="section-title">Days you will be closed</h2>
+    <p class="text-stone-600 mb-4">Customers see this before they travel.</p>
+    {% for h in holidays %}<div class="kv items-center"><span><b>{{ h.date.strftime("%a %d %b %Y") }}</b>{% if h.reason %}, {{ h.reason }}{% endif %}</span><form method="post" action="{{ url_for('shopkeeper.remove_holiday', holiday_id=h.id) }}">{% include "partials/csrf.html" %}<button class="link-danger">Remove</button></form></div>{% endfor %}
+    <form method="post" action="{{ url_for('shopkeeper.add_holiday') }}" class="grid sm:grid-cols-[12rem_1fr_auto] gap-3 items-end mt-4">{% include "partials/csrf.html" %}
+      <div><label class="field-label" for="h-date">Date</label><input id="h-date" type="date" name="date" min="{{ today.isoformat() }}" required class="field-input"></div>
+      <div><label class="field-label" for="h-why">Reason <span class="opt">(optional)</span></label><input id="h-why" name="reason" maxlength="120" placeholder="Festival" class="field-input"></div>
+      <button class="btn btn-secondary">Add</button></form>
+  </section>
 </div>
+{% endblock %}
+
+{% block scripts %}
 <script>
   const startLatLng = [{{ shop.latitude }}, {{ shop.longitude }}];
   const pMap = L.map('profile-map').setView(startLatLng, 15);
@@ -71,3 +132,4 @@
     document.getElementById('p-lon').value = ll.lng.toFixed(6);
   });
 </script>
+{% endblock %}

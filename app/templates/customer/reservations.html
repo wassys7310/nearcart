@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}My orders{% endblock %}
+{% macro row(r) %}
+<a href="{{ url_for('reservation.detail', reservation_id=r.id) }}" class="card card-link p-4 flex gap-4 items-center">
+  {{ ui.thumb(r.product) }}
+  <div class="flex-1 min-w-0"><div class="font-bold">{{ r.product.name if r.product else "Order" }} <span class="font-semibold text-stone-600">× {{ r.quantity }}</span></div>
+    <div class="text-sm text-stone-600">{{ r.shop.name }} · {{ (r.completed_at or r.requested_at) | timeago }}</div>
+    <div class="mt-1">{{ ui.status(r.status) }}</div></div>
+  <b class="shrink-0">{{ r.total_price | money }}</b>
+</a>
+{% endmacro %}
+{% block content %}
+<div class="page page-narrow">
+  <h1 class="page-title mb-6">My orders</h1>
+  {% if not (active or collected or ended) %}
+    {{ ui.empty("📦", "No orders yet", "Reserve something and the shop keeps it for you.", url_for('customer.dashboard'), "Find something") }}
+  {% endif %}
+  {% if active %}<h2 class="section-title mb-3">Now</h2><div class="space-y-3 mb-10">{% for r in active %}{{ row(r) }}{% endfor %}</div>{% endif %}
+  {% if collected %}
+    <div class="flex justify-between items-baseline mb-3"><h2 class="section-title">Bought before</h2><span class="text-stone-600">{{ collected|length }} order{{ "s" if collected|length != 1 }}, {{ spent | money }} in total</span></div>
+    <div class="space-y-3 mb-10">{% for r in collected %}{{ row(r) }}{% endfor %}</div>
+  {% endif %}
+  {% if ended %}<details {% if not active and not collected %}open{% endif %}><summary class="section-title mb-3">Cancelled and expired ({{ ended|length }})</summary><div class="space-y-3 mt-3">{% for r in ended %}{{ row(r) }}{% endfor %}</div></details>{% endif %}
+</div>
+{% endblock %}

@@ -1,47 +1,120 @@
 {% extends "base.html" %}
-{% block title %}Compare: {{ q }}{% endblock %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Compare{% if q %}: {{ q }}{% endif %}{% endblock %}
+{% macro keep(changes) %}{{ url_for('product.compare', **dict(dict(q=q, mode=request.args.get('mode'), travel=travel_mode, sort=sort, radius=radius), **changes)) }}{% endmacro %}
 {% block content %}
-<div class="max-w-3xl mx-auto px-4 py-8">
-  <h1 class="text-2xl font-bold text-ink mb-1">Comparing "{{ q }}"</h1>
-  <p class="text-sm text-stone-500 mb-6">NearCart doesn't assume the cheapest option is always the best — check rating and distance too.</p>
+<div class="page">
+  <h1 class="page-title">Shop nearby or buy online?</h1>
+  <p class="page-lead mb-5">See every option side by side with the full cost. You choose.</p>
 
-  <div class="flex gap-2 mb-4 text-xs font-semibold">
-    {% for key, label in [("price_low","Lowest Price"),("nearest","Nearest"),("rating","Highest Rated")] %}
-      <a href="{{ url_for('product.compare', q=q, sort=key) }}"
-         class="px-2.5 py-1 rounded-md border {% if sort == key %}bg-bazaar-700 text-white border-bazaar-700{% else %}border-stone-300 text-stone-600{% endif %}">{{ label }}</a>
-    {% endfor %}
+  <form method="get" role="search" class="mb-6 max-w-3xl">
+    <label for="compare-q" class="sr-only">Product to compare</label>
+    <div class="search-box">
+      <input id="compare-q" type="search" name="q" value="{{ q }}" required placeholder="Type a product, for example USB-C cable">
+      <button class="btn btn-primary">Compare</button>
+    </div>
+  </form>
+
+  {% if not q %}
+    {{ ui.empty("⚖️", "Compare one product", "Type a product name above. We show the shops around you next to online prices.") }}
+  {% elif not local_options and not online_options %}
+    {{ ui.empty("🧐", "No options found for “" ~ q ~ "”", "Try a shorter name, or ask the shops to stock it.", url_for('search.results', q=q), "Search for it") }}
+  {% else %}
+
+  <div class="card p-5 mb-6">
+    <p class="font-bold mb-2">What matters most to you?</p>
+    <div class="pill-row">
+      {% for key, label in modes.items() %}
+        <a href="{{ keep({'mode': key}) }}" class="pill {% if mode == key %}is-active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+    <p class="font-bold mt-4 mb-2">How would you travel?</p>
+    <div class="pill-row">
+      {% for key, m in travel_modes.items() %}
+        <a href="{{ keep({'travel': key}) }}" class="pill {% if travel_mode == key %}is-active{% endif %}"><span aria-hidden="true">{{ m.icon }}</span>{{ m.label }}</a>
+      {% endfor %}
+    </div>
   </div>
 
-  {% if not results %}
-    <div class="card p-10 text-center text-stone-500">No matching products found nearby.</div>
-  {% else %}
-    <div class="card overflow-hidden">
-      <table class="w-full text-sm">
-        <thead class="bg-stone-50 text-stone-500 text-xs uppercase">
-          <tr>
-            <th class="text-left px-4 py-3">Shop</th>
-            <th class="text-right px-4 py-3">Price</th>
-            <th class="text-right px-4 py-3">Distance</th>
-            <th class="text-right px-4 py-3">Rating</th>
-            <th class="px-4 py-3"></th>
-          </tr>
-        </thead>
+  {% if decision %}
+    {% set w = decision.winner %}
+    <section class="card p-5 md:p-6 mb-10 !border-2 !border-bazaar-300 !bg-bazaar-50">
+      <p class="text-sm font-bold text-bazaar-800">Our suggestion for “{{ decision.mode_label | lower }}”</p>
+      <div class="flex justify-between gap-4 flex-wrap mt-1">
+        <div>
+          <h2 class="text-2xl font-black">{{ w.title }}</h2>
+          <p class="mt-1">{{ decision.headline }}</p>
+        </div>
+        <div class="sm:text-right">
+          <div class="text-3xl font-black">{{ w.effective_price | money }}</div>
+          <div class="text-sm text-stone-600">{{ w.price | money }} + {{ w.extra_cost | money }} {{ w.extra_label | lower }}</div>
+        </div>
+      </div>
+      <div class="pill-row mt-4">{% for reason in decision.reasons %}<span class="badge badge-neutral !bg-white">{{ reason }}</span>{% endfor %}</div>
+      {% if decision.tradeoff %}<p class="mt-4"><b>Good to know:</b> {{ decision.tradeoff }}</p>{% endif %}
+      {% if w.kind == "local" %}<a href="{{ url_for('product.product_detail', product_id=w.id) }}" class="btn btn-primary mt-4">See it and reserve</a>{% endif %}
+    </section>
+  {% endif %}
+
+  <section class="mb-10">
+    <h2 class="section-title">Shops near you</h2>
+    {% if local_options %}
+    <p class="page-lead mb-3">Tap a heading to sort.{% if not lat %} Share your location on the home page to add distance and travel cost.{% endif %}</p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr>
+          <th>Shop</th>
+          {% for key, label in sorts.items() %}
+            <th class="num {% if sort == key %}is-sorted{% endif %}" {% if sort == key %}aria-sort="other"{% endif %}><a href="{{ keep({'sort': key}) }}">{{ label }}{% if sort == key %} ↓{% endif %}</a></th>
+            {% if key == "price_low" %}<th class="num">Price + travel</th>{% endif %}
+          {% endfor %}
+        </tr></thead>
         <tbody>
-          {% for p in results %}
-            <tr class="border-t border-stone-100">
-              <td class="px-4 py-3">
-                <div class="font-semibold">{{ p.shop.name }}</div>
-                <div class="text-xs text-stone-500">{{ p.name }}</div>
-              </td>
-              <td class="px-4 py-3 text-right font-semibold">₹{{ "%.0f"|format(p.discounted_price) if p.discounted_price else "—" }}</td>
-              <td class="px-4 py-3 text-right text-stone-500">{{ p.distance_km | distance if p.distance_km is not none else "—" }}</td>
-              <td class="px-4 py-3 text-right text-stone-500">{{ p.rating_average or "—" }}{% if p.rating_average %}★{% endif %}</td>
-              <td class="px-4 py-3 text-right"><a href="{{ url_for('product.product_detail', product_id=p.id) }}" class="text-bazaar-700 font-semibold hover:underline">View</a></td>
-            </tr>
+          {% for c in local_options %}
+          <tr>
+            <td class="min-w-[13rem]"><a href="{{ url_for('product.product_detail', product_id=c.id) }}" class="link">{{ c.title }}</a>
+              <div class="text-sm text-stone-600">{{ c.subtitle }}</div><div class="mt-1">{{ ui.open_badge(c.product.shop) }}</div></td>
+            <td class="num"><b>{{ c.match.score if c.match else "" }}</b></td>
+            <td class="num whitespace-nowrap">{{ c.price | money }}</td>
+            <td class="num"><b>{{ c.effective_price | money if c.effective_price is not none else "Ask" }}</b></td>
+            <td class="num">{% if c.available_quantity is not none %}{{ c.available_quantity }}{% else %}{{ "Yes" if c.in_stock else "No" }}{% endif %}</td>
+            <td class="num whitespace-nowrap">{% if c.distance_km is not none %}{{ c.distance_km | distance }}{% else %}–{% endif %}</td>
+            <td class="num whitespace-nowrap">{% if c.rating %}★ {{ c.rating }}{% else %}New{% endif %}</td>
+            <td class="num whitespace-nowrap">{% if c.product.stock_updated_at and c.available_quantity is not none %}{{ c.product.stock_updated_at | timeago }}{% else %}–{% endif %}</td>
+            <td class="num whitespace-nowrap">{% if c.pickup_minutes %}{{ c.pickup_minutes }} min{% elif c.open_now is false %}Closed{% else %}–{% endif %}
+              {% if c.wait_minutes %}<div class="text-sm text-stone-600">{{ c.wait_minutes }} min wait</div>{% endif %}</td>
+          </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
+    <p class="text-sm text-stone-600 mt-2">Travel cost and time are estimates for going there and back by {{ travel_modes[travel_mode].label | lower }}. Waiting time is shown separately and never added to the cost.</p>
+    {% else %}{{ ui.empty("🏬", "No shop nearby lists this yet", "Ask for it and we will tell you when one does.", url_for('search.results', q=q), "Ask the shops") }}{% endif %}
+  </section>
+
+  <section>
+    <h2 class="section-title mb-3">Online</h2>
+    {% if online_options %}
+      {% if shows_demo_online %}<div class="notice notice-info mb-4"><span>ℹ️</span><span>These are sample online listings for the demo, not live prices.</span></div>{% endif %}
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for c in online_options %}
+          <div class="card p-5">
+            <div class="flex justify-between gap-2"><h3 class="font-extrabold text-lg">{{ c.title }}</h3>{% if c.is_demo %}<span class="badge badge-neutral">Sample</span>{% endif %}</div>
+            <p class="text-sm text-stone-600 mb-2">{{ c.subtitle }}</p>
+            <dl>
+              <div class="kv"><dt>Price</dt><dd>{{ c.price | money }}</dd></div>
+              <div class="kv"><dt>Delivery fee</dt><dd>{{ c.extra_cost | money if c.extra_cost else "Free" }}</dd></div>
+              <div class="kv"><dt>Total</dt><dd class="text-lg">{{ c.effective_price | money }}</dd></div>
+              <div class="kv"><dt>Arrives</dt><dd>{{ c.when }}</dd></div>
+              <div class="kv"><dt>Returns</dt><dd>{{ c.return_policy or "Not stated" }}</dd></div>
+              <div class="kv"><dt>Warranty</dt><dd>{{ c.warranty or "Not stated" }}</dd></div>
+              {% if c.rating %}<div class="kv"><dt>Seller rating</dt><dd>★ {{ c.rating }}</dd></div>{% endif %}
+            </dl>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}<p class="text-stone-600">No online listing matches this product.</p>{% endif %}
+  </section>
   {% endif %}
 </div>
 {% endblock %}

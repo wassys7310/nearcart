@@ -1,0 +1,6 @@
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Product</th><th class="num">Change</th><th class="num">Left</th><th>How</th><th>Who</th><th>When</th></tr></thead>
+  <tbody>{% for m in movements %}<tr><td><b>{{ m.product.name }}</b>{% if m.note %}<div class="text-sm text-stone-600">{{ m.note }}</div>{% endif %}</td>
+    <td class="num"><b class="{{ 'text-nc-700' if m.change > 0 else 'text-clay-700' }}">{{ "%+d" | format(m.change) }}</b></td><td class="num">{{ m.stock_after }}</td>
+    <td>{{ m.source_label }}</td><td>{{ m.user.name if m.user else "System" }}</td><td class="whitespace-nowrap">{{ m.created_at | timeago }}</td></tr>{% endfor %}</tbody>
+</table></div>

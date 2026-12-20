@@ -1,155 +1,113 @@
 {% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
 {% block title %}{{ product.name }}{% endblock %}
 {% block content %}
-<div class="max-w-4xl mx-auto px-4 py-8">
-  <a href="{{ url_for('product.shop_profile', shop_id=product.shop_id) }}" class="text-sm text-stone-500 hover:underline">← {{ product.shop.name }}</a>
+{% set shop = product.shop %}
+<div class="page page-mid">
+  <a href="{{ url_for('product.shop_profile', shop_id=shop.id) }}" class="link">← {{ shop.name }}</a>
 
-  <div class="grid md:grid-cols-2 gap-8 mt-4">
+  <div class="grid md:grid-cols-[22rem_1fr] gap-8 mt-4">
+    {% if product.image %}
+      <img src="{{ url_for('static', filename='uploads/' + product.image) }}" alt="{{ product.name }}" class="w-full rounded-2xl border border-stone-200 object-cover aspect-square">
+    {% else %}
+      <div class="w-full aspect-[4/3] md:aspect-square rounded-2xl thumb-empty !text-7xl" aria-hidden="true">{{ (product.category.slug if product.category else "") | category_emoji }}</div>
+    {% endif %}
+
     <div>
-      {% if product.image %}
-        <img src="{{ url_for('static', filename='uploads/' + product.image) }}" class="w-full rounded-lg border border-stone-200 object-cover aspect-square">
-      {% else %}
-        <div class="w-full aspect-square rounded-lg bg-stone-100 flex items-center justify-center text-5xl">📦</div>
+      <h1 class="page-title">{{ product.name }}</h1>
+      <p class="text-stone-600">{{ [product.brand, product.model, product.category.name if product.category] | select | join(" · ") }}</p>
+      {% if product.rating_average %}<p class="mt-1"><span class="star-rating" aria-hidden="true">★</span> <b>{{ product.rating_average }}</b> ({{ product.review_count }} review{{ "s" if product.review_count != 1 }})</p>{% endif %}
+
+      <div class="mt-3">{{ ui.price(product, "text-3xl") }}</div>
+      {% if live_offer %}<p class="text-clay-700 font-bold mt-1">🏷️ {{ live_offer.title }}{% if live_offer.end_date %}, until {{ live_offer.end_date.strftime("%d %b") }}{% endif %}</p>{% endif %}
+
+      <div class="pill-row mt-3">{{ ui.stock(product) }}{{ ui.open_badge(shop) }}{{ ui.crowd(shop) }}</div>
+      <p class="text-sm text-stone-600 mt-2">
+        {% if product.tracks_inventory and product.stock_updated_at %}Stock checked {{ product.stock_updated_at | timeago }}{% if product.stock_confidence_label %} ({{ product.stock_confidence_label | lower }}){% endif %}. {% endif %}
+        Price updated {{ product.price_updated_at | timeago }}.
+      </p>
+
+      {% if current_user.is_customer %}
+      <div class="mt-5 space-y-3">
+        {% if product.is_in_stock %}<button type="button" data-open="reserve-modal" class="btn btn-primary btn-lg w-full">Reserve it for me</button>
+          <p class="text-sm text-stone-600 text-center">Free. The shop keeps it for you until you arrive.</p>
+        {% else %}<button disabled class="btn btn-outline btn-lg w-full">Out of stock</button>{% endif %}
+        <div class="grid grid-cols-2 gap-3">
+          <form method="post" action="{{ url_for('chat.start') }}">{% include "partials/csrf.html" %}
+            <input type="hidden" name="shop_id" value="{{ shop.id }}"><input type="hidden" name="product_id" value="{{ product.id }}">
+            <button class="btn btn-secondary w-full">💬 Ask the shop</button></form>
+          <form method="post" action="{{ url_for('customer.save_item') }}">{% include "partials/csrf.html" %}
+            <input type="hidden" name="item_type" value="PRODUCT"><input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn btn-outline w-full">{{ "♥ Saved" if is_saved else "♡ Save" }}</button></form>
+        </div>
+        <a href="{{ url_for('product.compare', q=product.name) }}" class="btn btn-outline w-full">Compare with other shops and online</a>
+      </div>
       {% endif %}
     </div>
-    <div>
-      <h1 class="text-2xl font-bold text-ink">{{ product.name }}</h1>
-      <div class="text-sm text-stone-500 mt-1">{{ product.brand or "" }}{% if product.category %} · {{ product.category.name }}{% endif %}</div>
+  </div>
 
-      <div class="flex items-baseline gap-3 mt-4">
-        {% if product.discount_percent %}
-          <span class="text-stone-400 line-through text-lg">₹{{ "%.0f"|format(product.price) }}</span>
-          <span class="text-2xl font-extrabold text-clay-700">₹{{ "%.0f"|format(product.discounted_price) }}</span>
-          <span class="badge badge-pending">{{ product.discount_percent|int }}% OFF</span>
-        {% elif product.price %}
-          <span class="text-2xl font-extrabold">₹{{ "%.0f"|format(product.price) }}</span>
-        {% else %}
-          <span class="text-stone-400">Price on request — chat with the shop</span>
-        {% endif %}
-      </div>
-      <div class="text-xs text-stone-400 mt-1">Price updated {{ product.price_updated_at | timeago }}</div>
-
-      <div class="flex items-center gap-3 mt-2 text-sm">
-        {% if product.rating_average %}<span class="star-rating">★ {{ product.rating_average }}</span> <span class="text-stone-400">({{ product.review_count }} reviews)</span>{% endif %}
-        <span class="badge {% if product.availability_status == 'AVAILABLE' %}badge-verified{% elif product.availability_status == 'UNAVAILABLE' %}badge-danger{% else %}badge-neutral{% endif %}">
-          {% if product.availability_status == 'AVAILABLE' %}Available{% elif product.availability_status == 'UNAVAILABLE' %}Out of Stock{% else %}Availability Unknown — Ask Shop{% endif %}
-        </span>
-      </div>
-
-      {% if product.description %}<p class="text-sm text-stone-600 mt-4">{{ product.description }}</p>{% endif %}
-
-      <div class="flex flex-col gap-2 mt-6">
-        <form method="post" action="{{ url_for('chat.start') }}">
-          {% include "partials/csrf.html" %}
-          <input type="hidden" name="shop_id" value="{{ product.shop_id }}">
-          <input type="hidden" name="product_id" value="{{ product.id }}">
-          <button class="w-full bg-bazaar-700 text-white px-4 py-2.5 rounded-md font-semibold text-sm hover:bg-bazaar-800">💬 Chat with Shopkeeper</button>
-        </form>
-        <button onclick="document.getElementById('reserve-modal').classList.remove('hidden')"
-                class="w-full border border-bazaar-600 text-bazaar-700 px-4 py-2.5 rounded-md font-semibold text-sm hover:bg-bazaar-50">📦 Reserve</button>
-        <form method="post" action="{{ url_for('customer.save_item') }}">
-          {% include "partials/csrf.html" %}
-          <input type="hidden" name="item_type" value="PRODUCT"><input type="hidden" name="product_id" value="{{ product.id }}">
-          <input type="hidden" name="next" value="{{ request.path }}">
-          <button class="w-full border border-stone-300 px-4 py-2.5 rounded-md font-semibold text-sm hover:bg-stone-100">{{ "★ Saved" if is_saved else "☆ Save" }}</button>
-        </form>
-        <a href="{{ url_for('product.compare', q=product.name) }}" class="text-center text-sm font-semibold text-bazaar-700 hover:underline">Compare prices at other shops →</a>
-      </div>
+  <div class="grid md:grid-cols-2 gap-6 mt-10">
+    <div class="card p-5">
+      <h2 class="section-title mb-2">About this product</h2>
+      {% if product.description %}<p class="mb-3">{{ product.description }}</p>{% endif %}
+      <dl>
+        {% for label, value in product.spec_list %}<div class="kv"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+        {% if product.warranty %}<div class="kv"><dt>Warranty</dt><dd>{{ product.warranty }}</dd></div>{% endif %}
+        {% if product.barcode %}<div class="kv"><dt>Barcode</dt><dd>{{ product.barcode }}</dd></div>{% endif %}
+      </dl>
+      {% if not (product.description or product.spec_list or product.warranty) %}<p class="text-stone-600">The shop has not added details yet. Use “Ask the shop” above.</p>{% endif %}
+    </div>
+    <div class="card p-5">
+      <h2 class="section-title mb-2">Where to get it</h2>
+      <p class="font-bold">{{ shop.name }}{% if shop.is_verified %} <span class="verified-tick" aria-label="Verified shop">✓</span>{% endif %}</p>
+      {% if shop.address %}<p class="mb-2">{{ shop.address }}</p>{% endif %}
+      {% include "partials/visit_info.html" %}
+      <p class="text-sm text-stone-600 mt-3">Stock reliability: <b>{{ reliability.band_label }}</b></p>
+      <a href="{{ directions_url }}" target="_blank" rel="noopener" class="btn btn-secondary w-full mt-3">🧭 Get directions</a>
     </div>
   </div>
 
   {% if alternatives %}
-    <div class="mt-10">
-      <h2 class="font-bold text-lg mb-3">Also available nearby</h2>
-      <div class="grid sm:grid-cols-3 gap-3">
-        {% for alt in alternatives %}
-          <a href="{{ url_for('product.product_detail', product_id=alt.id) }}" class="card p-3 hover:border-bazaar-300">
-            <div class="font-semibold text-sm">{{ alt.shop.name }}</div>
-            <div class="text-sm font-bold text-clay-700">₹{{ "%.0f"|format(alt.discounted_price) if alt.discounted_price else "—" }}</div>
-            <div class="text-xs text-stone-400">{{ alt.distance_km | distance if alt.distance_km is not none else "" }}</div>
-          </a>
-        {% endfor %}
-      </div>
-    </div>
+    <h2 class="section-title mt-10 mb-3">Also at these shops</h2>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{% for p in alternatives %}{% include "partials/product_card.html" %}{% endfor %}</div>
   {% endif %}
 
-  <div class="mt-10">
-    <h2 class="font-bold text-lg mb-3">Reviews</h2>
-    {% if already_reviewed %}
-      <div class="card p-4 mb-4 text-sm text-stone-600 flex items-center gap-2">
-        <span class="badge badge-verified">✓ Reviewed</span> You've already shared your experience with this product.
-      </div>
-    {% elif can_review %}
-      <form method="post" action="{{ url_for('review.submit') }}" class="card p-4 mb-4" data-star-group>
-        {% include "partials/csrf.html" %}
-        <input type="hidden" name="shop_id" value="{{ product.shop_id }}">
-        <input type="hidden" name="product_id" value="{{ product.id }}">
-        <input type="hidden" name="next" value="{{ request.path }}">
-        <input type="hidden" name="rating" value="5">
-        <div class="flex items-center gap-2 mb-1">
-          <span class="badge badge-verified">✓ Verified purchase</span>
-        </div>
-        <div class="flex items-center gap-2 mb-2">
-          <span class="text-sm font-semibold">Your rating:</span>
-          <span class="star-rating text-lg">{% for i in range(1,6) %}<span data-star="{{ i }}" class="cursor-pointer">★</span>{% endfor %}</span>
-        </div>
-        <textarea name="review_text" rows="2" placeholder="How was this product?" class="w-full border border-stone-300 rounded-md px-3 py-2 text-sm mb-2"></textarea>
-        <button type="submit" class="bg-bazaar-700 text-white px-4 py-2 rounded-md text-sm font-semibold hover:bg-bazaar-800">Post Review</button>
-      </form>
-    {% else %}
-      <div class="card p-4 mb-4 text-sm text-stone-500">
-        Review available after you collect a reservation of this product.
-      </div>
-    {% endif %}
-    {% if not reviews %}
-      <p class="text-sm text-stone-500">No reviews yet.</p>
-    {% else %}
-      <div class="space-y-2">
-        {% for r in reviews %}
-          <div class="card p-4">
-            <div class="star-rating">{{ "★" * r.rating }}{{ "☆" * (5 - r.rating) }}</div>
-            <div class="text-sm text-stone-600 mt-1">{{ r.review_text or "" }}</div>
-          </div>
-        {% endfor %}
-      </div>
-    {% endif %}
-  </div>
+  <h2 class="section-title mt-10 mb-3" id="reviews">Reviews</h2>
+  {% set review_product_id = product.id %}{% set review_shop_id = product.shop_id %}
+  {% include "partials/review_form.html" %}
+  {% include "partials/review_list.html" %}
+
+  {% if current_user.is_customer %}<button type="button" data-open="stock-report-modal" class="text-stone-600 hover:underline mt-8">🚩 Report wrong stock or price</button>{% endif %}
 </div>
 
-<div id="reserve-modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-  <div class="card bg-white p-6 max-w-sm w-full">
-    <h2 class="font-bold text-lg mb-1">Reserve {{ product.name }}</h2>
-    <p class="text-sm text-stone-500 mb-4">The shop will confirm availability before you visit.</p>
-    <form method="post" action="{{ url_for('reservation.create') }}" class="space-y-3">
-      {% include "partials/csrf.html" %}
-      <input type="hidden" name="shop_id" value="{{ product.shop_id }}">
-      <input type="hidden" name="product_id" value="{{ product.id }}">
-      <div>
-        <label class="block text-sm font-medium mb-1">Quantity</label>
-        <input type="number" name="quantity" value="1" min="1" class="w-full border border-stone-300 rounded-md px-3 py-2">
-      </div>
-      <div>
-        <label class="block text-sm font-medium mb-1">Note (optional)</label>
-        <input name="note" placeholder="e.g. Please keep it aside till evening" class="w-full border border-stone-300 rounded-md px-3 py-2">
-      </div>
-      <div>
-        <label class="block text-sm font-medium mb-2">Payment Method</label>
-        <div class="space-y-2">
-          <label class="flex items-center gap-2 border border-stone-300 rounded-md px-3 py-2 cursor-pointer hover:border-bazaar-400">
-            <input type="radio" name="payment_method" value="PAY_AT_SHOP" checked class="accent-bazaar-700">
-            <span class="text-sm font-medium">Pay at Shop</span>
-          </label>
-          <label class="flex items-center gap-2 border border-stone-300 rounded-md px-3 py-2 cursor-pointer hover:border-bazaar-400">
-            <input type="radio" name="payment_method" value="PAY_ONLINE_DEMO" class="accent-bazaar-700">
-            <span class="text-sm font-medium">Pay Online <span class="badge badge-neutral">Demo</span></span>
-          </label>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById('reserve-modal').classList.add('hidden')" class="px-4 py-2 rounded-md border border-stone-300 text-sm">Cancel</button>
-        <button type="submit" class="px-4 py-2 rounded-md bg-bazaar-700 text-white text-sm font-semibold">Request Reservation</button>
-      </div>
-    </form>
-  </div>
-</div>
+{{ ui.modal_open("reserve-modal", "Reserve " ~ product.name) }}
+  <form method="post" action="{{ url_for('reservation.create') }}" class="space-y-4">
+    {% include "partials/csrf.html" %}
+    <input type="hidden" name="shop_id" value="{{ product.shop_id }}"><input type="hidden" name="product_id" value="{{ product.id }}">
+    <div><label for="rq" class="field-label">How many?</label>
+      <input id="rq" type="number" name="quantity" value="1" min="1" {% if product.tracks_inventory %}max="{{ product.available_quantity }}"{% endif %} required class="field-input">
+      {% if product.tracks_inventory %}<p class="text-sm text-stone-600 mt-1">{{ product.available_quantity }} available</p>{% endif %}</div>
+    <div><label for="rn" class="field-label">Message to the shop <span class="opt">(optional)</span></label>
+      <input id="rn" name="note" maxlength="255" placeholder="I will come after 6 pm" class="field-input"></div>
+    <fieldset class="space-y-2"><legend class="field-label">How will you pay?</legend>
+      <label class="big-choice"><input type="radio" name="payment_method" value="PAY_AT_SHOP" checked><span><b>Pay at the shop</b><br><span class="text-sm text-stone-600">Cash or UPI when you collect it</span></span></label>
+      <label class="big-choice"><input type="radio" name="payment_method" value="PAY_ONLINE_DEMO"><span><b>Pay online</b> <span class="badge badge-neutral">Demo</span><br><span class="text-sm text-stone-600">Practice only. No real money moves.</span></span></label>
+    </fieldset>
+    <div class="flex justify-end gap-2"><button type="button" data-close class="btn btn-outline">Cancel</button><button class="btn btn-primary">Send request</button></div>
+  </form>
+{{ ui.modal_close() }}
+
+{{ ui.modal_open("stock-report-modal", "What is wrong?") }}
+  <form method="post" action="{{ url_for('review.report') }}" class="space-y-4">
+    {% include "partials/csrf.html" %}
+    <input type="hidden" name="shop_id" value="{{ product.shop_id }}"><input type="hidden" name="product_id" value="{{ product.id }}"><input type="hidden" name="next" value="{{ request.path }}">
+    <div><label for="report-type" class="field-label">Choose one</label>
+      <select id="report-type" name="report_type" required class="field-input">
+        <option value="WRONG_STOCK">The stock is wrong</option><option value="WRONG_PRICE">The price is wrong</option>
+        <option value="INCORRECT_PRODUCT">The product details are wrong</option><option value="SHOP_CLOSED">The shop was closed</option></select></div>
+    <div><label for="report-desc" class="field-label">Details <span class="opt">(optional)</span></label><textarea id="report-desc" name="description" rows="3" class="field-input"></textarea></div>
+    <p class="text-sm text-stone-600">The NearCart team checks every report. It also affects the shop's reliability.</p>
+    <div class="flex justify-end gap-2"><button type="button" data-close class="btn btn-outline">Cancel</button><button class="btn btn-primary">Send report</button></div>
+  </form>
+{{ ui.modal_close() }}
 {% endblock %}

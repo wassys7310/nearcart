@@ -1,27 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Profile{% endblock %}
+{% block title %}My details{% endblock %}
 {% block content %}
-<div class="max-w-md mx-auto px-4 py-8">
-  <h1 class="text-2xl font-bold text-ink mb-6">Your Profile</h1>
+<div class="page page-narrow">
+  <h1 class="page-title mb-6">My details</h1>
+  {% if current_user.is_customer %}
+  <div class="grid sm:grid-cols-2 gap-3 mb-6">
+    <a href="{{ url_for('customer.preferences') }}" class="big-choice"><span class="text-2xl" aria-hidden="true">⭐</span><span><b>What matters to me</b><br><span class="text-sm text-stone-600">Price, distance, trust and travel</span></span></a>
+    <a href="{{ url_for('customer.saved') }}" class="big-choice"><span class="text-2xl" aria-hidden="true">♡</span><span><b>Saved</b><br><span class="text-sm text-stone-600">Products and shops you kept</span></span></a>
+  </div>
+  {% endif %}
   <form method="post" class="card p-6 space-y-4">
     {% include "partials/csrf.html" %}
-    <div>
-      <label class="block text-sm font-medium mb-1">Name</label>
-      <input name="name" value="{{ current_user.name }}" class="w-full border border-stone-300 rounded-md px-3 py-2">
-    </div>
-    <div>
-      <label class="block text-sm font-medium mb-1">Email</label>
-      <input value="{{ current_user.email or '—' }}" disabled class="w-full border border-stone-200 bg-stone-50 rounded-md px-3 py-2 text-stone-400">
-    </div>
-    <div>
-      <label class="block text-sm font-medium mb-1">Phone</label>
-      <input value="{{ current_user.phone or '—' }}" disabled class="w-full border border-stone-200 bg-stone-50 rounded-md px-3 py-2 text-stone-400">
-    </div>
-    <div>
-      <label class="block text-sm font-medium mb-1">Address</label>
-      <input name="address" value="{{ current_user.address or '' }}" class="w-full border border-stone-300 rounded-md px-3 py-2">
-    </div>
-    <button type="submit" class="bg-bazaar-700 text-white px-5 py-2.5 rounded-md font-semibold hover:bg-bazaar-800">Save</button>
+    <div><label for="pf-name" class="field-label">Name</label><input id="pf-name" name="name" value="{{ current_user.name }}" required maxlength="120" class="field-input"></div>
+    <div><label for="pf-address" class="field-label">Address <span class="opt">(used for deliveries)</span></label><input id="pf-address" name="address" value="{{ current_user.address or '' }}" maxlength="255" class="field-input"></div>
+    <dl><div class="kv"><dt>Email</dt><dd>{{ current_user.email or "Not added" }}</dd></div><div class="kv"><dt>Phone</dt><dd>{{ current_user.phone or "Not added" }}</dd></div><div class="kv"><dt>Account type</dt><dd>{{ current_user.role_label }}</dd></div></dl>
+    <button class="btn btn-primary">Save</button>
   </form>
+  <a href="{{ url_for('auth.logout') }}" class="btn btn-outline w-full mt-4 md:hidden">Log out</a>
 </div>
 {% endblock %}

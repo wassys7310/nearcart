@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Business with several shops{% endblock %}
+{% block content %}
+<div class="page" style="max-width:34rem"><div class="card p-6 md:p-8 mt-4">
+  <h1 class="page-title">Do you own several shops?</h1>
+  <p class="page-lead mb-6">See sales, stock and staff of every branch on one page.</p>
+  <form method="post" class="space-y-4">{% include "partials/csrf.html" %}
+    {% for name, label, type, req in [("business_name","Business name","text",true),("name","Your name","text",true),("phone","Phone number","tel",false),("email","Email","email",false)] %}
+      <div><label for="o-{{ name }}" class="field-label">{{ label }}</label><input id="o-{{ name }}" type="{{ type }}" name="{{ name }}" value="{{ form.get(name, '') }}" {% if req %}required{% endif %} class="field-input"></div>{% endfor %}
+    <p class="text-sm text-stone-600">Fill in at least one of phone or email. You log in with it.</p>
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div><label for="o-pw" class="field-label">Password</label><input id="o-pw" type="password" name="password" required minlength="6" autocomplete="new-password" class="field-input"></div>
+      <div><label for="o-pw2" class="field-label">Password again</label><input id="o-pw2" type="password" name="confirm_password" required autocomplete="new-password" class="field-input"></div></div>
+    <button class="btn btn-primary btn-lg w-full">Create business account</button></form>
+  <p class="text-center mt-6">Only one shop? <a href="{{ url_for('shopkeeper.register') }}" class="link">List it here</a></p>
+</div></div>
+{% endblock %}

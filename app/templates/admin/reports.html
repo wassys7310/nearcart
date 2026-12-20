@@ -1,36 +1,58 @@
-<div class="max-w-4xl mx-auto px-4 py-8">
-<h1 class="text-2xl font-bold text-ink mb-6">Reports</h1>
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page page-mid">
+  {% include "admin/_nav.html" %}
+  <h1 class="page-title mb-6">Reports</h1>
 
-  <div class="flex gap-2 mb-6 text-sm font-semibold">
+  <div class="pill-row mb-6">
+    {% for s in ["OPEN","UNDER_REVIEW","RESOLVED","DISMISSED"] %}
       <a href="{{ url_for('admin.reports', status=s) }}"
-         class="px-3 py-1.5 rounded-md border {% if status == s %}bg-ink text-white border-ink{% else %}border-stone-300 text-stone-600 hover:bg-stone-100{% endif %}">{{ s.replace('_',' ') }}</a>
+         class="pill {% if status == s %}is-active{% endif %}">{{ s | status_label if s != 'PENDING' else 'Waiting' }}</a>
+    {% endfor %}
   </div>
 
+  {% if not reports %}
     <div class="card p-10 text-center text-stone-500">No reports in this state.</div>
-      <div class="space-y-3">
+  {% else %}
+    <div class="space-y-3">
+      {% for r in reports %}
         <div class="card p-4">
           <div class="flex justify-between">
             <div>
-              <div class="font-semibold text-sm">{{ r.report_type.replace('_',' ') }}</div>
+              <div class="font-semibold text-sm">{{ r.type_label }}{% if r.reservation %} <span class="badge badge-info">Receipt {{ r.reservation.receipt_number or r.reservation_id }}</span>{% endif %}</div>
               <div class="text-xs text-stone-500">
+                {% if r.shop %}Shop: {{ r.shop.name }}{% endif %}
+                {% if r.product %}· Product: {{ r.product.name }}{% endif %}
+                · Reported by {{ r.reporter.name }}
               </div>
             </div>
             <span class="text-xs text-stone-400">{{ r.created_at | timeago }}</span>
           </div>
-          <div class="text-sm text-stone-600 mt-1">{{ r.description }}</div>{% endif %}
+          {% if r.description %}<div class="text-sm text-stone-600 mt-1">{{ r.description }}</div>{% endif %}
           <div class="flex gap-2 mt-3">
+            {% if r.status == "OPEN" %}
               <form method="post" action="{{ url_for('admin.report_action', report_id=r.id, action='review') }}">
-                <button class="text-xs font-semibold text-stone-600 hover:underline">Investigate</button>
+                {% include "partials/csrf.html" %}<button class="link">Investigate</button>
               </form>
-            <form method="post" action="{{ url_for('admin.report_action', report_id=r.id, action='resolve') }}">
-                <button class="text-xs font-semibold text-bazaar-700 hover:underline">Resolve</button>
+            {% endif %}
+            {% if r.status != "RESOLVED" %}
+              <form method="post" action="{{ url_for('admin.report_action', report_id=r.id, action='resolve') }}">
+                {% include "partials/csrf.html" %}<button class="link">Resolve</button>
               </form>
-            <form method="post" action="{{ url_for('admin.report_action', report_id=r.id, action='dismiss') }}">
-                <button class="text-xs font-semibold text-stone-400 hover:underline">Dismiss</button>
+            {% endif %}
+            {% if r.status != "DISMISSED" %}
+              <form method="post" action="{{ url_for('admin.report_action', report_id=r.id, action='dismiss') }}">
+                {% include "partials/csrf.html" %}<button class="link">Dismiss</button>
               </form>
-            <a href="{{ url_for('product.shop_profile', shop_id=r.shop_id) }}" class="text-xs font-semibold text-stone-500 hover:underline">View Shop</a>
-            </div>
+            {% endif %}
+            {% if r.shop %}
+              <a href="{{ url_for('product.shop_profile', shop_id=r.shop_id) }}" class="link">View Shop</a>
+            {% endif %}
+          </div>
         </div>
+      {% endfor %}
     </div>
+  {% endif %}
 </div>
-
+{% endblock %}

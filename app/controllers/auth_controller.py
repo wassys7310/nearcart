@@ -13,6 +13,10 @@ def _redirect_for_role(user):
         return redirect(url_for("shopkeeper.home"))
     if user.role == Role.ADMIN:
         return redirect(url_for("admin.overview"))
+    if user.role == Role.DELIVERY_PARTNER:
+        return redirect(url_for("delivery.home"))
+    if user.role == Role.OWNER:
+        return redirect(url_for("owner.home"))
     return redirect(url_for("customer.dashboard"))
 
 

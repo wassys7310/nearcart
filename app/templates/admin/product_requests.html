@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Product Requests{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "admin/_nav.html" %}
+
+  <h1 class="page-title">Product Requests</h1>
+  <p class="page-lead mb-6">
+    Aggregated customer demand against current local supply. Counts are real request rows; individual customers are not shown.
+  </p>
+
+  <h2 class="section-title mb-3">Supply gaps</h2>
+  {% if not gaps %}
+    <div class="card p-8 text-center mb-8">
+      <p class="font-semibold text-ink text-sm">No unmet demand</p>
+      <p class="text-xs text-stone-500 mt-1">Every requested product is listed by at least one verified shop.</p>
+    </div>
+  {% else %}
+    <div class="grid sm:grid-cols-3 gap-3 mb-8">
+      {% for r in gaps %}
+        <div class="card p-4">
+          <div class="flex items-start justify-between gap-2">
+            <span class="font-semibold text-ink">{{ r.name }}</span>
+            {% if r.high_demand %}<span class="badge badge-warning">High demand</span>{% endif %}
+          </div>
+          <p class="text-sm text-stone-600 mt-1">{{ r.request_count }} request{{ "s" if r.request_count != 1 }} · 0 shops supplying</p>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <h2 class="section-title mb-3">All requested products</h2>
+  {% if not rows %}
+    <div class="card p-10 text-center text-stone-500">No product requests have been submitted yet.</div>
+  {% else %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th class="num">Requests</th>
+            <th class="num">Shops supplying</th>
+            <th class="num">Status</th>
+            <th class="num">Last requested</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td class="font-semibold">{{ r.name }}</td>
+              <td class="num font-semibold">{{ r.request_count }}</td>
+              <td class="px-4 py-3 text-right {% if r.local_shops == 0 %}text-clay-700 font-semibold{% else %}text-stone-500{% endif %}">{{ r.local_shops }}</td>
+              <td class="num">
+                {% if r.local_shops == 0 %}<span class="badge badge-danger">Supply gap</span>
+                {% elif r.high_demand %}<span class="badge badge-warning">High demand</span>
+                {% else %}<span class="badge badge-neutral">Tracked</span>{% endif %}
+              </td>
+              <td class="num">{{ r.last_requested | timeago }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

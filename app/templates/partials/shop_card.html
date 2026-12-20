@@ -1,34 +1,18 @@
-<a href="{{ url_for('product.shop_profile', shop_id=shop.id) }}" class="card p-4 flex flex-col hover:border-bazaar-300 hover:shadow-sm transition-all">
-  <div class="flex justify-between items-start gap-2 mb-1">
-    <div class="font-semibold text-ink truncate">{{ shop.name }}</div>
-    {% if shop.is_verified %}<span class="badge badge-verified shrink-0">✓ Verified</span>{% endif %}
-  </div>
-  <div class="text-xs text-stone-500 mb-2">{{ shop.display_category_name or "" }}</div>
-
-  <div class="flex items-center gap-2 text-sm text-stone-600 mb-1 flex-wrap">
-    {% if shop.rating_average %}
-      <span class="inline-flex items-center gap-1 {% if shop.rating_average >= 4.5 %}text-bazaar-700 font-semibold{% endif %}">
-        <span class="star-rating">★</span> {{ shop.rating_average }}
-      </span>
-      <span class="text-stone-400">({{ shop.review_count }})</span>
-    {% else %}
-      <span class="text-stone-400">No ratings yet</span>
-    {% endif %}
-    {% if shop.recommendation_percentage is not none %}<span>· {{ shop.recommendation_percentage }}% Recommended</span>{% endif %}
-  </div>
-
-  <div class="flex items-center gap-2 text-xs mt-1 flex-wrap">
-    {% if shop.is_open_now is not none %}
-      {% if shop.is_open_now %}
-        <span class="badge badge-verified">Open now</span>
-      {% else %}
-        <span class="badge badge-neutral">Closed</span>
-      {% endif %}
-    {% endif %}
-  </div>
-
-  <div class="text-xs text-stone-400 mt-auto pt-2">
-    {% if shop.distance_km is not none %}{{ shop.distance_km | distance }} away{% endif %}
-    {% if shop.opening_time %} · {{ shop.opening_time }}–{{ shop.closing_time }}{% endif %}
+{% import "partials/ui.html" as ui %}
+<a href="{{ url_for('product.shop_profile', shop_id=shop.id) }}" class="card card-link p-4 flex gap-4">
+  {% if shop.logo or shop.front_image %}
+    <img src="{{ url_for('static', filename='uploads/' + (shop.logo or shop.front_image)) }}" alt="" class="w-16 h-16 rounded-lg object-cover border border-stone-200 shrink-0" loading="lazy">
+  {% else %}
+    <div class="w-16 h-16 rounded-lg thumb-empty shrink-0" aria-hidden="true">{{ (shop.category.slug if shop.category else "") | category_emoji }}</div>
+  {% endif %}
+  <div class="min-w-0 flex-1">
+    <div class="font-bold leading-snug">{{ shop.name }}{% if shop.is_verified %} <span class="verified-tick" title="Verified shop" aria-label="Verified shop">✓</span>{% endif %}</div>
+    <div class="text-sm text-stone-600">{{ shop.display_category_name or "" }}{% if shop.distance_km is not none %} · {{ shop.distance_km | distance }} away{% endif %}</div>
+    <div class="text-sm mt-1">
+      {% if shop.rating_average %}<span class="star-rating" aria-hidden="true">★</span> <b>{{ shop.rating_average }}</b> <span class="text-stone-600">({{ shop.review_count }})</span>
+      {% else %}<span class="text-stone-600">No ratings yet</span>{% endif %}
+    </div>
+    <div class="flex items-center gap-1.5 mt-2 flex-wrap">{{ ui.open_badge(shop) }}{{ ui.crowd(shop) }}</div>
+    {% if shop.hours_label and not shop.is_open_now %}<div class="text-xs text-stone-600 mt-1">{{ shop.hours_label }}</div>{% endif %}
   </div>
 </a>

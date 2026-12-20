@@ -1,215 +1,174 @@
-<div class="max-w-5xl mx-auto px-4 py-8">
-
-  <div class="flex items-center justify-between mb-6">
-    <h1 class="text-2xl font-bold text-ink">Products</h1>
-    <div class="flex gap-2">
-      <button onclick="openBarcodeScanner()"
-              class="border border-stone-300 px-4 py-2 rounded-md font-semibold text-sm hover:bg-stone-100">📷 Scan Barcode</button>
-      <button onclick="document.getElementById('add-modal').classList.remove('hidden')"
-              class="bg-bazaar-700 text-white px-4 py-2 rounded-md font-semibold text-sm hover:bg-bazaar-800">+ Add Product</button>
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "shopkeeper/_nav.html" %}
+  <div class="flex items-center justify-between flex-wrap gap-3 mb-6">
+    <h1 class="page-title">Products</h1>
+    <div class="flex gap-2 flex-wrap">
+      <button type="button" data-open="add-modal" class="btn btn-primary">+ Add product</button>
+      <button type="button" onclick="scanForProduct()" class="btn btn-outline">Scan barcode</button>
+      <button type="button" onclick="document.getElementById('photo-input').click()" class="btn btn-outline">Add by photo</button>
+      <input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="addFromPhoto(this)" aria-label="Product photo">
     </div>
   </div>
 
-    <div class="card p-10 text-center text-stone-500">
-      No products have been added yet. Add your first product to start getting discovered.
-    </div>
-    <div class="grid sm:grid-cols-2 gap-4">
-        <div class="card p-4">
-          <div class="flex gap-3">
-              <img src="{{ url_for('static', filename='uploads/' + p.image) }}" class="w-16 h-16 rounded-md object-cover border border-stone-200">
-              <div class="w-16 h-16 rounded-md bg-stone-100 flex items-center justify-center text-2xl">📦</div>
-            <div class="flex-1">
-              <div class="flex justify-between">
-                <div class="font-semibold">{{ p.name }}</div>
-                <span class="badge badge-neutral">Disabled</span>
-                          </div>
-              <div class="text-xs text-stone-500">{{ p.brand or "" }}</div>
-              <div class="mt-1 flex items-baseline gap-2">
-                  <span class="text-stone-400 line-through text-sm">₹{{ "%.0f"|format(p.price) }}</span>
-                  <span class="font-bold text-clay-700">₹{{ "%.0f"|format(p.discounted_price) }}</span>
-                  <span class="badge badge-pending">{{ p.discount_percent|int }}% OFF</span>
-                  <span class="font-bold">₹{{ "%.0f"|format(p.price) }}</span>
-                  <span class="text-stone-400 text-sm">No price set</span>
-              </div>
-              <div class="text-xs text-stone-400 mt-1">Price updated {{ p.price_updated_at | timeago }}</div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between mt-3 pt-3 border-t border-stone-100">
-            <select onchange="updateAvailability({{ p.id }}, this.value)" class="text-xs border border-stone-300 rounded-md px-2 py-1">
-              <option value="UNKNOWN" {% if p.availability_status == "UNKNOWN" %}selected{% endif %}>Ask Shop</option>
-              <option value="AVAILABLE" {% if p.availability_status == "AVAILABLE" %}selected{% endif %}>Available</option>
-              <option value="UNAVAILABLE" {% if p.availability_status == "UNAVAILABLE" %}selected{% endif %}>Out of Stock</option>
-            </select>
-            <div class="flex gap-2 text-xs font-semibold">
-              <button onclick="openEdit({{ p.id }}, '{{ p.name|e }}', '{{ p.brand or ''|e }}', {{ p.price or 0 }}, `{{ p.description or ''|e }}`, '{{ p.barcode or '' }}')"
-                      class="text-bazaar-700 hover:underline">Edit</button>
-              <form method="post" action="{{ url_for('shopkeeper.disable_product', product_id=p.id) }}">
-                <button class="text-stone-500 hover:underline">{{ "Enable" if p.status == "INACTIVE" else "Disable" }}</button>
-              </form>
-            </div>
-          </div>
+  {% if not products %}{{ ui.empty("🛍️", "Add your first product", "A name and a price are enough to be found by customers nearby.") }}{% endif %}
+  <div class="grid md:grid-cols-2 gap-4">
+    {% for p in products %}
+    <article class="card p-4">
+      <div class="flex gap-4">
+        {{ ui.thumb(p, "w-20 h-20") }}
+        <div class="min-w-0 flex-1"><h2 class="font-bold leading-snug">{{ p.name }}</h2>
+          {{ ui.price(p) }}
+          <div class="pill-row mt-1">{{ ui.stock(p) }}{% if p.status == "BLOCKED" %}<span class="badge badge-danger">Hidden by NearCart</span>{% elif p.status == "INACTIVE" %}<span class="badge badge-neutral">Hidden</span>{% endif %}</div>
+          {% if p.tracks_inventory %}<p class="text-sm text-stone-600 mt-1">{{ p.stock_quantity }} on the shelf{% if p.reserved_quantity %}, {{ p.reserved_quantity }} kept for customers{% endif %}. {{ p.stock_confidence_label or "" }}</p>{% endif %}
         </div>
-    </div>
-</div>
-
-<!-- Add Product Modal -->
-<div id="add-modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-  <div class="card bg-white p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
-    <h2 class="font-bold text-lg mb-4">Add Product</h2>
-    <form method="post" action="{{ url_for('shopkeeper.add_product') }}" enctype="multipart/form-data" class="space-y-3">
-      <input name="name" id="add-name" placeholder="Product name *" required class="w-full border border-stone-300 rounded-md px-3 py-2">
-      <div class="grid grid-cols-2 gap-3">
-        <input name="brand" placeholder="Brand" class="w-full border border-stone-300 rounded-md px-3 py-2">
-        <select name="category_id" class="w-full border border-stone-300 rounded-md px-3 py-2">
-          <option value="">Category</option>
-          <option value="{{ c.id }}">{{ c.name }}</option>
-        </select>
       </div>
-      <textarea name="description" placeholder="Description" rows="2" class="w-full border border-stone-300 rounded-md px-3 py-2"></textarea>
-      <div class="grid grid-cols-2 gap-3">
-        <input type="number" step="0.01" name="price" id="add-price" placeholder="Price (₹)" class="w-full border border-stone-300 rounded-md px-3 py-2">
-        <input name="barcode" id="add-barcode" placeholder="Barcode (optional)" class="w-full border border-stone-300 rounded-md px-3 py-2">
+      <div class="flex gap-2 flex-wrap mt-4">
+        {% set info = {"id": p.id, "name": p.name, "brand": p.brand, "model": p.model, "price": p.price, "category": p.category_id, "description": p.description, "specifications": p.specifications, "warranty": p.warranty, "barcode": p.barcode, "discount": p.discount_percent, "tag": p.sale_tag, "stock": p.stock_quantity, "threshold": p.low_stock_threshold} %}
+        <button type="button" class="btn btn-primary btn-sm" data-product='{{ info | tojson }}' onclick="editStock(this)">Update stock</button>
+        <button type="button" class="btn btn-outline btn-sm" data-product='{{ info | tojson }}' onclick="editProduct(this)">Edit</button>
+        {% if p.status != "BLOCKED" %}<form method="post" action="{{ url_for('shopkeeper.disable_product', product_id=p.id) }}">{% include "partials/csrf.html" %}<button class="btn btn-outline btn-sm">{{ "Show again" if p.status == "INACTIVE" else "Hide" }}</button></form>{% endif %}
+        {% if not p.tracks_inventory %}
+          <form method="post" action="{{ url_for('shopkeeper.set_availability', product_id=p.id) }}">{% include "partials/csrf.html" %}
+            <label class="sr-only" for="av-{{ p.id }}">Availability</label>
+            <select id="av-{{ p.id }}" name="status" data-autosubmit class="field-input !min-h-[2.4rem] !py-1 !w-auto">{% for v, l in [("UNKNOWN","Ask the shop"),("AVAILABLE","Available"),("UNAVAILABLE","Out of stock")] %}<option value="{{ v }}" {% if p.availability_status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form>
+        {% endif %}
       </div>
-      <input name="sku" placeholder="SKU (optional)" class="w-full border border-stone-300 rounded-md px-3 py-2">
-      <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp" class="w-full border border-stone-300 rounded-md px-3 py-2">
-      <label class="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="inventory_enabled"> I track stock for this product
-      </label>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById('add-modal').classList.add('hidden')" class="px-4 py-2 rounded-md border border-stone-300">Cancel</button>
-        <button type="submit" class="px-4 py-2 rounded-md bg-bazaar-700 text-white font-semibold">Add Product</button>
-      </div>
-    </form>
+    </article>
+    {% endfor %}
   </div>
 </div>
 
-<!-- Edit Product Modal -->
-<div id="edit-modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-  <div class="card bg-white p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
-    <h2 class="font-bold text-lg mb-4">Edit Product</h2>
-    <form method="post" id="edit-form" enctype="multipart/form-data" class="space-y-3">
-      <input name="name" id="edit-name" required class="w-full border border-stone-300 rounded-md px-3 py-2">
-      <input name="brand" id="edit-brand" class="w-full border border-stone-300 rounded-md px-3 py-2">
-      <textarea name="description" id="edit-description" rows="2" class="w-full border border-stone-300 rounded-md px-3 py-2"></textarea>
-      <div class="grid grid-cols-3 gap-3">
-        <input type="number" step="0.01" name="price" id="edit-price" placeholder="Price (₹)" class="w-full border border-stone-300 rounded-md px-3 py-2">
-        <input type="number" step="1" name="discount_percent" placeholder="Discount %" class="w-full border border-stone-300 rounded-md px-3 py-2">
-        <input name="sale_tag" placeholder="Sale tag" class="w-full border border-stone-300 rounded-md px-3 py-2">
+{{ ui.modal_open("add-modal", "Add a product") }}
+  <div id="photo-note" class="notice notice-info mb-4 hidden"></div>
+  <form method="post" action="{{ url_for('shopkeeper.add_product') }}" enctype="multipart/form-data" class="space-y-4">
+    {% include "partials/csrf.html" %}<input type="hidden" name="photo_path" id="add-photo-path">
+      <div><label for="add-name" class="field-label">Product name</label><input id="add-name" name="name" required maxlength="150" placeholder="USB-C fast charger 25W" class="field-input"></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label for="add-price" class="field-label">Price ₹</label><input id="add-price" type="number" step="0.01" min="0" name="price" class="field-input"></div>
+        <div><label for="add-category" class="field-label">Type</label><select id="add-category" name="category_id" class="field-input"><option value="">Choose</option>{% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
       </div>
-      <input name="barcode" id="edit-barcode" placeholder="Barcode" class="w-full border border-stone-300 rounded-md px-3 py-2">
-      <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp" class="w-full border border-stone-300 rounded-md px-3 py-2">
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="document.getElementById('edit-modal').classList.add('hidden')" class="px-4 py-2 rounded-md border border-stone-300">Cancel</button>
-        <button type="submit" class="px-4 py-2 rounded-md bg-bazaar-700 text-white font-semibold">Save Changes</button>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label for="add-stock" class="field-label">How many do you have?</label><input id="add-stock" type="number" min="0" name="stock_quantity" placeholder="Leave empty if unsure" class="field-input"></div>
+        <div><label for="add-image" class="field-label">Photo</label><input id="add-image" type="file" name="image" accept=".png,.jpg,.jpeg,.webp" class="field-input"></div>
       </div>
-    </form>
-  </div>
-</div>
+      <details id="add-more"><summary class="link">More details (optional)</summary><div class="space-y-4 mt-3">
+        <div class="grid grid-cols-2 gap-4">
+          <div><label for="add-brand" class="field-label">Brand</label><input id="add-brand" name="brand" maxlength="80" class="field-input"></div>
+          <div><label for="add-model" class="field-label">Model</label><input id="add-model" name="model" maxlength="80" class="field-input"></div>
+          <div><label for="add-warranty" class="field-label">Warranty</label><input id="add-warranty" name="warranty" maxlength="120" placeholder="6 months" class="field-input"></div>
+          <div><label for="add-barcode" class="field-label">Barcode</label><input id="add-barcode" name="barcode" maxlength="64" class="field-input"></div>
+        </div>
+        <div><label for="add-description" class="field-label">Description</label><textarea id="add-description" name="description" rows="2" class="field-input"></textarea></div>
+        <div><label for="add-specifications" class="field-label">Details</label><textarea id="add-specifications" name="specifications" rows="3" placeholder="Power: 25W&#10;Colour: White" class="field-input"></textarea><p class="text-sm text-stone-600 mt-1">One per line, like “Power: 25W”. Customers can search for these.</p></div>
+      </div></details>
+    <div class="flex justify-end gap-2"><button type="button" data-close class="btn btn-outline">Cancel</button><button class="btn btn-primary">Add product</button></div>
+  </form>
+{{ ui.modal_close() }}
 
-<!-- Barcode Scanner Modal: uses html5-qrcode (camera) loaded on demand, with
-     manual entry as a fallback when camera permission/HTTPS isn't available. -->
-<div id="barcode-modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-  <div class="card bg-white p-6 max-w-md w-full">
-    <h2 class="font-bold text-lg mb-3">Scan Barcode</h2>
-    <div id="barcode-reader" class="w-full min-h-56 bg-stone-900 rounded-md overflow-hidden flex items-center justify-center text-white text-sm text-center px-4">
-      Starting camera&hellip;
-    </div>
-    <p id="barcode-status" class="text-xs text-stone-500 mt-2"></p>
-    <input id="barcode-manual" placeholder="Or enter barcode manually" class="w-full border border-stone-300 rounded-md px-3 py-2 mt-3">
-    <div class="flex justify-end gap-2 pt-3">
-      <button type="button" onclick="closeBarcodeScanner()" class="px-4 py-2 rounded-md border border-stone-300">Enter Product Manually</button>
-      <button type="button" onclick="lookupBarcode()" class="px-4 py-2 rounded-md bg-bazaar-700 text-white font-semibold">Look Up</button>
-    </div>
-  </div>
-</div>
+{{ ui.modal_open("edit-modal", "Edit product") }}
+  <form method="post" id="edit-form" enctype="multipart/form-data" class="space-y-4">
+    {% include "partials/csrf.html" %}
+      <div><label for="edit-name" class="field-label">Product name</label><input id="edit-name" name="name" required maxlength="150" placeholder="USB-C fast charger 25W" class="field-input"></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label for="edit-price" class="field-label">Price ₹</label><input id="edit-price" type="number" step="0.01" min="0" name="price" class="field-input"></div>
+        <div><label for="edit-category" class="field-label">Type</label><select id="edit-category" name="category_id" class="field-input"><option value="">Choose</option>{% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label for="edit-discount" class="field-label">Discount %</label><input id="edit-discount" type="number" min="1" max="90" name="discount_percent" class="field-input"></div>
+        <div><label for="edit-tag" class="field-label">Sale label</label><input id="edit-tag" name="sale_tag" maxlength="40" class="field-input"></div>
+      </div>
+      <div><label for="edit-image" class="field-label">New photo</label><input id="edit-image" type="file" name="image" accept=".png,.jpg,.jpeg,.webp" class="field-input"></div>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label for="edit-brand" class="field-label">Brand</label><input id="edit-brand" name="brand" maxlength="80" class="field-input"></div>
+          <div><label for="edit-model" class="field-label">Model</label><input id="edit-model" name="model" maxlength="80" class="field-input"></div>
+          <div><label for="edit-warranty" class="field-label">Warranty</label><input id="edit-warranty" name="warranty" maxlength="120" placeholder="6 months" class="field-input"></div>
+          <div><label for="edit-barcode" class="field-label">Barcode</label><input id="edit-barcode" name="barcode" maxlength="64" class="field-input"></div>
+        </div>
+        <div><label for="edit-description" class="field-label">Description</label><textarea id="edit-description" name="description" rows="2" class="field-input"></textarea></div>
+        <div><label for="edit-specifications" class="field-label">Details</label><textarea id="edit-specifications" name="specifications" rows="3" placeholder="Power: 25W&#10;Colour: White" class="field-input"></textarea><p class="text-sm text-stone-600 mt-1">One per line, like “Power: 25W”. Customers can search for these.</p></div>
+    <div class="flex justify-end gap-2"><button type="button" data-close class="btn btn-outline">Cancel</button><button class="btn btn-primary">Save</button></div>
+  </form>
+{{ ui.modal_close() }}
 
+{{ ui.modal_open("stock-modal", "Update stock", "max-w-md") }}
+  <p id="stock-name" class="font-bold mb-4"></p>
+  <form method="post" id="stock-form" class="space-y-4">
+    {% include "partials/csrf.html" %}
+    <div><label for="stock-quantity" class="field-label">How many are on the shelf now?</label><input id="stock-quantity" type="number" min="0" name="stock_quantity" required class="field-input text-xl"></div>
+    <div><label for="stock-threshold" class="field-label">Warn me when only this many are left</label><input id="stock-threshold" type="number" min="0" name="low_stock_threshold" class="field-input"></div>
+    <div><label for="stock-note" class="field-label">Reason <span class="opt">(optional)</span></label><input id="stock-note" name="note" maxlength="160" placeholder="New delivery arrived" class="field-input"></div>
+    <div class="flex justify-end gap-2"><button type="button" data-close class="btn btn-outline">Cancel</button><button class="btn btn-primary">Save stock</button></div>
+  </form>
+{{ ui.modal_close() }}
+
+{{ ui.modal_open("scan-modal", "Scan a barcode", "max-w-md") }}
+  <div id="barcode-box" class="rounded-xl bg-stone-900 text-white min-h-40 p-4 text-center overflow-hidden"></div>
+  <label for="barcode-text" class="field-label mt-4">Or type the number</label>
+  <div class="flex gap-2"><input id="barcode-text" class="field-input" inputmode="numeric"><button type="button" onclick="lookUp(document.getElementById('barcode-text').value)" class="btn btn-primary">Next</button></div>
+{{ ui.modal_close() }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/scanner.js') }}"></script>
 <script>
-  let html5QrScanner = null;
-  let html5QrLoaded = false;
+  const el = (id) => document.getElementById(id);
+  const productFields = ["name", "price", "category", "brand", "model", "warranty", "barcode", "description", "specifications", "discount", "tag"];
 
-  function loadHtml5Qrcode() {
-    if (html5QrLoaded) return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
-      script.onload = () => { html5QrLoaded = true; resolve(); };
-      script.onerror = () => reject(new Error('Failed to load scanner library'));
-      document.head.appendChild(script);
-    });
+  function editProduct(button) {
+    const product = JSON.parse(button.dataset.product);
+    el("edit-form").action = `/shopkeeper/products/${product.id}/edit`;
+    productFields.forEach((f) => { el("edit-" + f).value = product[f] ?? ""; });
+    openModal("edit-modal", button);
   }
-
-  function openBarcodeScanner() {
-    document.getElementById('barcode-modal').classList.remove('hidden');
-    document.getElementById('barcode-status').textContent = '';
-    const reader = document.getElementById('barcode-reader');
-    reader.innerHTML = '';
-    reader.textContent = 'Starting camera\u2026';
-
-    loadHtml5Qrcode()
-      .then(() => {
-        reader.innerHTML = '';
-        html5QrScanner = new Html5Qrcode('barcode-reader');
-        return html5QrScanner.start(
-          { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 220, height: 140 } },
-          (decodedText) => {
-            document.getElementById('barcode-manual').value = decodedText;
-            lookupBarcode();
-          },
-          () => {} // per-frame decode misses are expected; ignore
-        );
-      })
-      .catch((err) => {
-        reader.innerHTML = '';
-        reader.textContent = 'Camera unavailable (needs HTTPS/localhost + permission). Enter the barcode manually below.';
-        document.getElementById('barcode-status').textContent = err && err.message ? String(err.message) : '';
-      });
+  function editStock(button) {
+    const product = JSON.parse(button.dataset.product);
+    el("stock-form").action = `/shopkeeper/products/${product.id}/update-stock`;
+    el("stock-name").textContent = product.name;
+    el("stock-quantity").value = product.stock ?? "";
+    el("stock-threshold").value = product.threshold ?? 3;
+    openModal("stock-modal", button);
   }
+  function scanForProduct() { openModal("scan-modal"); Scanner.start("barcode-box", lookUp); }
+  document.querySelector("#scan-modal").addEventListener("click", (e) => {
+    if (e.target.id === "scan-modal" || e.target.closest("[data-close]")) Scanner.stop();
+  });
 
-  function stopBarcodeScanner() {
-    if (html5QrScanner) {
-      html5QrScanner.stop().catch(() => {}).finally(() => { html5QrScanner = null; });
-    }
-  }
-
-  function closeBarcodeScanner() {
-    stopBarcodeScanner();
-    document.getElementById('barcode-modal').classList.add('hidden');
-  }
-
-  function updateAvailability(productId, status) {
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = `/shopkeeper/products/${productId}/availability`;
-    form.innerHTML = `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="status" value="${status}">`;
-    document.body.appendChild(form);
-    form.submit();
-  }
-
-  function openEdit(id, name, brand, price, description, barcode) {
-    document.getElementById('edit-form').action = `/shopkeeper/products/${id}/edit`;
-    document.getElementById('edit-name').value = name;
-    document.getElementById('edit-brand').value = brand;
-    document.getElementById('edit-price').value = price;
-    document.getElementById('edit-description').value = description;
-    document.getElementById('edit-barcode').value = barcode;
-    document.getElementById('edit-modal').classList.remove('hidden');
-  }
-
-  function lookupBarcode() {
-    const code = document.getElementById('barcode-manual').value.trim();
+  function lookUp(code) {
+    code = code.trim();
     if (!code) return;
-    stopBarcodeScanner();
-    fetch(`/shopkeeper/products/barcode-lookup?code=${encodeURIComponent(code)}`)
-      .then(r => r.json())
-      .then(data => {
-        document.getElementById('barcode-modal').classList.add('hidden');
-        document.getElementById('add-modal').classList.remove('hidden');
-        document.getElementById('add-barcode').value = code;
-        if (data.found) {
-          document.getElementById('add-name').value = data.name || '';
-          document.getElementById('add-price').value = data.price || '';
-        }
-      });
+    Scanner.stop();
+    fetch(`/shopkeeper/products/barcode-lookup?code=${encodeURIComponent(code)}`).then((r) => r.json()).then((data) => {
+      el("scan-modal").classList.add("hidden");
+      const mine = data.found && document.querySelector(`[data-product*='"id": ${data.id},']`);
+      if (mine) { editStock(mine); return; }
+      el("add-barcode").value = code;
+      el("add-more").open = true;
+      openModal("add-modal");
+      showToast("New barcode. Fill in the name and price.", "info");
+    }).catch(() => showToast("Could not look up that barcode. Try again.", "error"));
   }
+
+  function addFromPhoto(input) {
+    if (!input.files[0]) return;
+    const data = new FormData();
+    data.append("image", input.files[0]);
+    data.append("csrf_token", "{{ csrf_token() }}");
+    const note = el("photo-note");
+    note.textContent = "Uploading your photo…";
+    note.classList.remove("hidden");
+    openModal("add-modal");
+    fetch("{{ url_for('shopkeeper.ai_suggest_product') }}", { method: "POST", body: data }).then((r) => r.json()).then((result) => {
+      if (!result.ok) throw new Error(result.error);
+      el("add-photo-path").value = result.image;
+      if (result.suggestion.name) el("add-name").value = result.suggestion.name;
+      note.textContent = result.suggestion.note || "Photo added. Check the details below.";
+    }).catch((error) => { note.classList.add("hidden"); showToast(error.message || "The photo could not be uploaded.", "error"); });
+    input.value = "";
+  }
+  if (new URLSearchParams(location.search).has("add")) openModal("add-modal");
 </script>
+{% endblock %}

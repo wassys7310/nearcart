@@ -11,6 +11,7 @@ def register_blueprints(app):
     from app.controllers.reservation_controller import reservation_bp
     from app.controllers.review_controller import review_bp
     from app.controllers.delivery_controller import delivery_bp
+    from app.controllers.owner_controller import owner_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -24,4 +25,4 @@ def register_blueprints(app):
     app.register_blueprint(reservation_bp)
     app.register_blueprint(review_bp)
     app.register_blueprint(delivery_bp)
-
+    app.register_blueprint(owner_bp)

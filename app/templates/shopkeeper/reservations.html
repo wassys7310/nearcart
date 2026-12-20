@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Orders{% endblock %}
+{% macro act(r, action, label, style="btn-primary", confirm=none) %}
+<form method="post" action="{{ url_for('shopkeeper.reservation_action', reservation_id=r.id, action=action) }}" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tab" value="{{ tab }}"><button class="btn {{ style }}">{{ label }}</button></form>
+{% endmacro %}
+{% block content %}
+<div class="page page-mid">
+  {% include "shopkeeper/_nav.html" %}
+  <h1 class="page-title mb-4">Orders</h1>
+  <div class="pill-row mb-6">
+    {% for key, label in [("pending","New"),("confirmed","To prepare"),("ready","Ready"),("completed","Finished")] %}
+      <a href="{{ url_for('shopkeeper.reservations', tab=key) }}" class="pill {% if tab == key %}is-active{% endif %}">{{ label }}{% if key != "completed" and counts.get(key | upper, counts.get(key, 0)) %} ({{ counts.get(key | upper, counts.get(key, 0)) }}){% endif %}</a>
+    {% endfor %}
+  </div>
+  {% if not reservations %}{{ ui.empty("📦", "Nothing here", "Orders move from New to To prepare to Ready.") }}{% endif %}
+  <div class="space-y-4">
+    {% for r in reservations %}
+    <article class="card p-4 md:p-5">
+      <div class="flex gap-4">{{ ui.thumb(r.product) }}
+        <div class="flex-1 min-w-0"><h2 class="font-bold text-lg leading-snug">{{ r.product.name if r.product else "Order" }} × {{ r.quantity }}</h2>
+          <p class="text-stone-600">{{ r.customer.name }}, {{ r.requested_at | timeago }}</p>
+          {% if r.note %}<p class="mt-1">“{{ r.note }}”</p>{% endif %}
+          <div class="pill-row mt-2">{% if tab == "completed" %}{{ ui.status(r.status) }}{% endif %}
+            <span class="badge badge-neutral">{{ "Paid online (demo)" if r.payment_status == "PAID_DEMO" else "Pays at the shop" }}</span>
+            {% if r.delivery %}<span class="badge badge-info">Delivery: {{ r.delivery.status | status_label }}</span>{% elif r.fulfilment_type == "PICKUP" %}<span class="badge badge-info">Will collect</span>{% endif %}</div>
+          {% if r.rejection_reason %}<p class="text-sm mt-1">Reason: {{ r.rejection_reason }}</p>{% endif %}</div>
+        <b class="text-lg shrink-0">{{ r.total_price | money }}</b></div>
+      <div class="flex gap-2 flex-wrap mt-4">
+        {% if tab == "pending" %}{{ act(r, "confirm", "Yes, I have it") }}
+          <details class="flex-1"><summary class="btn btn-outline">No, I don't</summary>
+            <form method="post" action="{{ url_for('shopkeeper.reservation_action', reservation_id=r.id, action='reject') }}" class="flex gap-2 mt-3">{% include "partials/csrf.html" %}<input type="hidden" name="tab" value="pending"><label class="sr-only" for="why-{{ r.id }}">Reason</label><input id="why-{{ r.id }}" name="reason" maxlength="200" placeholder="Reason, for example: sold out" class="field-input"><button class="btn btn-danger">Send</button></form></details>
+        {% elif tab == "confirmed" %}{{ act(r, "ready", "It's ready") }}
+        {% elif tab == "ready" %}{% if r.delivery %}<span class="text-stone-600">The delivery partner finishes this order.</span>{% else %}<a href="{{ url_for('shopkeeper.pickup') }}" class="btn btn-primary">Scan the customer's code</a>{{ act(r, "complete", "Hand over without code", "btn-outline", "Has the customer taken the item?") }}{% endif %}{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

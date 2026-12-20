@@ -1,11 +1,14 @@
-<div class="max-w-3xl mx-auto px-4 py-8">
+{% extends "base.html" %}
+{% block title %}Verify {{ shop.name }}{% endblock %}
+{% block content %}
+<div class="page page-mid">
   <a href="{{ url_for('admin.verification') }}" class="text-sm text-stone-500 hover:underline">← Verification queue</a>
 
   <div class="card p-6 mt-4">
     <div class="flex justify-between items-start mb-4">
       <div>
         <h1 class="text-xl font-bold">{{ shop.name }}</h1>
-        <div class="text-sm text-stone-500">{{ shop.category.name if shop.category else "" }} · {{ shop.registration_method }} registration</div>
+        <div class="text-sm text-stone-500">{{ shop.display_category_name or "" }}{% if shop.display_subcategory_name %} &middot; {{ shop.display_subcategory_name }}{% endif %} · {{ shop.registration_method }} registration</div>
       </div>
       <span class="badge badge-pending">{{ shop.verification_status.replace('_',' ') }}</span>
     </div>
@@ -18,35 +21,46 @@
       <div><span class="text-stone-400">Hours:</span> {{ shop.opening_time }}–{{ shop.closing_time }} ({{ shop.working_days }})</div>
     </div>
 
-    <p class="text-sm text-stone-600 mb-6">{{ shop.description }}</p>
+    {% if shop.description %}<p class="text-sm text-stone-600 mb-6">{{ shop.description }}</p>{% endif %}
 
     <h2 class="font-bold mb-2">Documents</h2>
+    {% set docs = shop.documents.all() %}
+    {% if not docs %}
       <p class="text-sm text-stone-500 mb-6">No documents uploaded.</p>
-
+    {% else %}
       <div class="flex flex-wrap gap-2 mb-6">
-        
+        {% for d in docs %}
           <a href="{{ url_for('admin.document', shop_id=shop.id, doc_id=d.id) }}" target="_blank" class="badge badge-neutral hover:bg-stone-200">
-            📄 {{ d.document_type }} {% if d.document_number %}({{ d.document_number }})
+            📄 {{ d.document_type }} {% if d.document_number %}({{ d.document_number }}){% endif %}
           </a>
+        {% endfor %}
       </div>
-
+    {% endif %}
 
     <h2 class="font-bold mb-2">Images</h2>
+    {% set images = shop.images.all() %}
+    {% if not images %}
       <p class="text-sm text-stone-500 mb-6">No images uploaded.</p>
+    {% else %}
       <div class="grid grid-cols-4 gap-2 mb-6">
+        {% for img in images %}
           <div>
             <img src="{{ url_for('static', filename='uploads/' + img.image_path) }}" class="w-full h-20 object-cover rounded-md border border-stone-200">
-            <div class="text-[10px] text-stone-400 text-center mt-1">{{ img.image_type }}</div>
+            <div class="text-xs text-stone-400 text-center mt-1">{{ img.image_type }}</div>
           </div>
+        {% endfor %}
       </div>
+    {% endif %}
 
     <form method="post" action="{{ url_for('admin.verification_decide', shop_id=shop.id) }}" class="border-t border-stone-200 pt-4 space-y-3">
-      <textarea name="notes" rows="2" placeholder="Notes (shown to merchant if rejected/correction requested)" class="w-full border border-stone-300 rounded-md px-3 py-2 text-sm"></textarea>
+      {% include "partials/csrf.html" %}
+      <textarea name="notes" rows="2" placeholder="Notes (shown to merchant if rejected/correction requested)" class="field-input"></textarea>
       <div class="flex gap-2">
-        <button name="decision" value="approve" class="bg-bazaar-700 text-white px-4 py-2 rounded-md text-sm font-semibold hover:bg-bazaar-800">Approve</button>
+        <button name="decision" value="approve" class="btn btn-primary">Approve</button>
         <button name="decision" value="correction" class="border border-clay-300 text-clay-700 px-4 py-2 rounded-md text-sm font-semibold hover:bg-clay-50">Request Correction</button>
         <button name="decision" value="reject" class="border border-red-300 text-red-700 px-4 py-2 rounded-md text-sm font-semibold hover:bg-red-50">Reject</button>
       </div>
     </form>
   </div>
 </div>
+{% endblock %}

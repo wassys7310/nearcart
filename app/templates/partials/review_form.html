@@ -1,0 +1,27 @@
+{# Expects review_shop_id, review_product_id (or none), can_review, already_reviewed. #}
+{% if current_user.is_customer %}
+{% if already_reviewed %}
+  <div class="notice notice-success mb-4"><span>✅</span><span>You have already reviewed this. Thank you!</span></div>
+{% elif can_review %}
+  <div class="card p-5 mb-4">
+    <form method="post" action="{{ url_for('review.submit') }}" data-star-group>
+      {% include "partials/csrf.html" %}
+      <input type="hidden" name="shop_id" value="{{ review_shop_id }}">
+      {% if review_product_id %}<input type="hidden" name="product_id" value="{{ review_product_id }}">{% endif %}
+      <input type="hidden" name="next" value="{{ request.path }}"><input type="hidden" name="rating" value="5">
+      <p class="font-bold">How was it?</p>
+      <div>{% for i in range(1,6) %}<button type="button" data-star="{{ i }}" aria-label="{{ i }} star{{ "s" if i > 1 }}">★</button>{% endfor %}</div>
+      <label for="review-text" class="sr-only">Your review</label>
+      <textarea id="review-text" name="review_text" rows="3" maxlength="1000" placeholder="Tell others what it was like" class="field-input mt-2"></textarea>
+      <button class="btn btn-primary mt-3">Post review</button>
+    </form>
+    {% if not review_product_id %}
+      <form method="post" action="{{ url_for('review.recommend') }}" class="mt-4 border-t border-stone-200 pt-4 flex items-center gap-2 flex-wrap">
+        {% include "partials/csrf.html" %}<input type="hidden" name="shop_id" value="{{ review_shop_id }}"><input type="hidden" name="next" value="{{ request.path }}">
+        <span class="font-bold mr-2">Would you recommend this shop?</span>
+        <button name="recommended" value="yes" class="btn btn-outline btn-sm">👍 Yes</button><button name="recommended" value="no" class="btn btn-outline btn-sm">👎 No</button>
+      </form>
+    {% endif %}
+  </div>
+{% else %}<p class="text-stone-600 mb-4">You can write a review after you collect an order here. That keeps reviews real.</p>{% endif %}
+{% endif %}

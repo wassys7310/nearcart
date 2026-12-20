@@ -5,8 +5,9 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 
 from app.constants import Role, DeliveryStatus
+from app.extensions import db
 from app.models.delivery import Delivery
-from app.services import delivery_service
+from app.services import delivery_service, reservation_service
 from app.controllers.helpers import role_required
 
 delivery_bp = Blueprint("delivery", __name__, url_prefix="/delivery")
@@ -35,6 +36,7 @@ def advance(delivery_id):
     try:
         delivery_service.advance(delivery, next_status)
         flash("Delivery status updated.", "success")
-    except ValueError as e:
+    except (ValueError, reservation_service.InvalidTransition) as e:
+        db.session.rollback()
         flash(str(e), "error")
     return redirect(url_for("delivery.home"))

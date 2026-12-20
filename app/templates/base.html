@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1d4ed8">
 <title>{% block title %}NearCart{% endblock %} · NearCart</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
@@ -10,41 +11,53 @@
     theme: {
       extend: {
         colors: {
-          ink: "#1C1917",
-          bazaar: { 50:"#f0fdfa",100:"#ccfbf1",200:"#99f6e4",300:"#5eead4",400:"#2dd4bf",500:"#14b8a6",600:"#0d9488",700:"#0f766e",800:"#115e59",900:"#134e4a" },
-          clay: { 50:"#fff7ed",100:"#ffedd5",200:"#fed7aa",300:"#fdba74",400:"#fb923c",500:"#f97316",600:"#ea580c",700:"#c2410c" }
+          ink: "#0F1B33",                    /* headings and main text */
+          bazaar: { 50:"#eff6ff",100:"#dbeafe",200:"#bfdbfe",300:"#93c5fd",400:"#60a5fa",500:"#3b82f6",600:"#2563eb",700:"#1d4ed8",800:"#1e40af",900:"#1e3a8a" },
+          clay: { 50:"#fff7ed",100:"#ffedd5",200:"#fed7aa",300:"#fdba74",400:"#fb923c",500:"#f97316",600:"#ea580c",700:"#c2410c" },
+          nc: { 50:"#f0fdf4",100:"#dcfce7",200:"#bbf7d0",300:"#86efac",400:"#4ade80",500:"#22c55e",600:"#16a34a",700:"#15803d" },
+          /* Tailwind's lighter greys are too faint for small text, so the two
+             used for text are darkened to pass WCAG AA on white. */
+          stone: { 400:"#6b6560", 500:"#57524d", 600:"#45403c" }
         },
-        fontFamily: { sans: ['Inter','ui-sans-serif','system-ui','sans-serif'] }
+        /* A step larger than Tailwind's defaults: nothing is below 14px. */
+        fontSize: {
+          xs: ["0.875rem", "1.3rem"], sm: ["1rem", "1.5rem"], base: ["1.0625rem", "1.65rem"],
+          lg: ["1.1875rem", "1.75rem"], xl: ["1.375rem", "1.9rem"], "2xl": ["1.7rem", "2.15rem"],
+          "3xl": ["2.05rem", "2.5rem"]
+        },
+        borderRadius: { md: "0.65rem", lg: "0.85rem" },
+        fontFamily: { sans: ["Nunito", "ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"] }
       }
     }
   }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/nearcart.css') }}">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗺️</text></svg>">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/nearcart.css') }}?v=2">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛍️</text></svg>">
 {% block head %}{% endblock %}
 </head>
-<body class="bg-stone-50 text-ink font-sans antialiased min-h-screen flex flex-col">
+<body class="text-ink font-sans text-base antialiased min-h-screen flex flex-col {% if nav.bottom %}has-bottom-nav{% endif %}">
+<a href="#main" class="skip-link">Skip to the page</a>
 
 {% include "partials/header.html" %}
 
-<div class="flex-1">
+<main id="main" class="flex-1">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
-      <div class="max-w-6xl mx-auto px-4 pt-4 space-y-2" id="flash-messages">
+      <div class="max-w-6xl mx-auto px-4 pt-4 space-y-2" id="flash-messages" role="status">
         {% for category, message in messages %}
-          <div class="flex items-start justify-between gap-3 rounded-md border px-4 py-3 text-sm
-              {% if category == 'error' %} border-red-200 bg-red-50 text-red-800
-              {% else %} border-bazaar-200 bg-bazaar-50 text-bazaar-800 {% endif %}">
-            <span>{{ message }}</span>
-            <button onclick="this.closest('div').remove()" class="text-xs opacity-60 hover:opacity-100">✕</button>
+          <div class="notice {% if category == 'error' %}notice-error{% elif category == 'success' %}notice-success{% else %}notice-info{% endif %}">
+            <span aria-hidden="true">{% if category == 'error' %}⚠️{% elif category == 'success' %}✅{% else %}ℹ️{% endif %}</span>
+            <span class="flex-1">{{ message }}</span>
+            <button type="button" onclick="this.closest('.notice').remove()" aria-label="Close message">✕</button>
           </div>
         {% endfor %}
       </div>
@@ -52,11 +65,12 @@
   {% endwith %}
 
   {% block content %}{% endblock %}
-</div>
+</main>
 
 {% include "partials/footer.html" %}
+{% include "partials/bottom_nav.html" %}
 
-<script src="{{ url_for('static', filename='js/nearcart.js') }}"></script>
+<script src="{{ url_for('static', filename='js/nearcart.js') }}?v=2"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

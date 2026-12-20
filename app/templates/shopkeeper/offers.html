@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Offers{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "shopkeeper/_nav.html" %}
+
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="page-title">Offers</h1>
+    <button onclick="document.getElementById('offer-modal').classList.remove('hidden')" class="btn btn-primary">+ Create Offer</button>
+  </div>
+
+  {% if not offers %}
+    <div class="card p-10 text-center">
+      <p class="font-semibold text-ink text-sm">No offers yet</p>
+      <p class="text-xs text-stone-500 mt-1">Create a discount to show customers a better deal on your products.</p>
+    </div>
+  {% else %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Offer</th>
+            <th>Applies to</th>
+            <th class="num">Discount</th>
+            <th>Window</th>
+            <th class="num">Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in offers %}
+            <tr>
+              <td class="font-semibold">{{ o.title }}</td>
+              <td>{{ o.product.name if o.product else "All products" }}</td>
+              <td class="num font-semibold">{{ o.discount_percent|int }}%</td>
+              <td>
+                {{ o.start_date or "any" }} → {{ o.end_date or "no end" }}
+              </td>
+              <td class="num">
+                {% if o.status_label == "Live" %}<span class="badge badge-verified">Live</span>
+                {% elif o.status_label == "Scheduled" %}<span class="badge badge-pending">Scheduled</span>
+                {% elif o.status_label == "Ended" %}<span class="badge badge-neutral">Ended</span>
+                {% else %}<span class="badge badge-neutral">Inactive</span>{% endif %}
+              </td>
+              <td class="num">
+                <form method="post" action="{{ url_for('shopkeeper.toggle_offer', offer_id=o.id) }}">
+                  {% include "partials/csrf.html" %}
+                  <button class="link">{{ "Deactivate" if o.is_active else "Activate" }}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+
+<div id="offer-modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+  <div class="card bg-white p-6 max-w-md w-full">
+    <h2 class="section-title mb-4">Create Offer</h2>
+    <form method="post" action="{{ url_for('shopkeeper.add_offer') }}" class="space-y-3">
+      {% include "partials/csrf.html" %}
+      <div>
+        <label for="of-title" class="field-label">Title <span class="req">*</span></label>
+        <input id="of-title" name="title" required maxlength="120" placeholder="e.g. Diwali Sale" class="field-input">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="of-disc" class="field-label">Discount % <span class="req">*</span></label>
+          <input id="of-disc" name="discount_percent" type="number" min="1" max="90" required class="field-input">
+        </div>
+        <div>
+          <label for="of-prod" class="field-label">Product</label>
+          <select id="of-prod" name="product_id" class="field-input">
+            <option value="">All products</option>
+            {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="of-start" class="field-label">Start <span class="opt">(optional)</span></label>
+          <input id="of-start" name="start_date" type="date" class="field-input">
+        </div>
+        <div>
+          <label for="of-end" class="field-label">End <span class="opt">(optional)</span></label>
+          <input id="of-end" name="end_date" type="date" class="field-input">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('offer-modal').classList.add('hidden')" class="btn btn-outline">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Offer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

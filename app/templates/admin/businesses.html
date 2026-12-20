@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Shops{% endblock %}
+{% block content %}
+<div class="page">
+  {% include "admin/_nav.html" %}
+  <h1 class="page-title mb-4">Shops</h1>
+  <form method="get" class="flex gap-2 mb-5"><label for="b-q" class="sr-only">Search</label><input id="b-q" name="q" value="{{ q }}" placeholder="Shop name" class="field-input !w-72"><button class="btn btn-primary">Search</button></form>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Shop</th><th>Run by</th><th>Business owner</th><th>Status</th><th>Rating</th><th></th></tr></thead><tbody>
+    {% for shop in shops %}<tr><td><a class="link" href="{{ url_for('admin.verification_detail', shop_id=shop.id) }}">{{ shop.name }}</a></td><td>{{ shop.owner.name }}</td>
+      <td><form method="post" action="{{ url_for('admin.set_business_owner', shop_id=shop.id) }}">{% include "partials/csrf.html" %}<label class="sr-only" for="ow-{{ shop.id }}">Business owner</label><select id="ow-{{ shop.id }}" name="owner_id" data-autosubmit class="field-input !min-h-[2.4rem] !py-1 !w-auto"><option value="0">Independent</option>{% for o in owners %}<option value="{{ o.id }}" {% if shop.business_owner_id == o.id %}selected{% endif %}>{{ o.business_name or o.name }}</option>{% endfor %}</select></form></td>
+      <td>{% if shop.verification_status == "PENDING" %}<span class="badge badge-pending">Waiting for approval</span>{% else %}{{ ui.status(shop.verification_status) }}{% endif %}</td><td>{{ "★ " ~ shop.rating_average if shop.rating_average else "New" }}</td>
+      <td>{% if shop.verification_status == "SUSPENDED" %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.verification_detail', shop_id=shop.id) }}">Review</a>{% else %}<form method="post" action="{{ url_for('admin.suspend_business', shop_id=shop.id) }}" data-confirm="Hide {{ shop.name }} from customers?">{% include "partials/csrf.html" %}<button class="btn btn-danger btn-sm">Suspend</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

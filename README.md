@@ -1,244 +1,148 @@
 # NearCart
 
-**Team:** Team Zyro  
-**Project:** NearCart â€” Local Bazaar Discovery & Commerce Platform
+**A digital layer for local markets.** Search once, compare nearby shops, reserve the item and collect it from the right shop.
 
-## Overview
+Built by Team Zyro.
 
-NearCart is a digital discovery layer for the local bazaar. It helps customers find nearby shops, products, services and food, compare local options, connect with businesses, confirm availability, reserve items, and choose pickup or local delivery.
+## What it is
 
-**Core flow:**  
-`Discover â†’ Explore â†’ Compare â†’ Connect â†’ Confirm â†’ Reserve â†’ Pickup / Delivery`
+Finding one product in a local market often means visiting several shops, with no way to know who has it or at what price. NearCart is a web app that shows which nearby shops list a product, what it costs, how fresh the stock information is and how far away the shop is. Customers can then reserve it for pickup or ask for delivery.
 
-## Key Features
+Stock counts depend on updates from shopkeepers, so NearCart shows how recently each one was confirmed and does not promise live stock.
 
-### Customer
-- Nearby product, shop, service and food discovery
-- Map-first local search with location and distance
-- Universal search across products, businesses, services, food and categories
-- Local price comparison
-- Availability + freshness/confidence indicators
-- Open/closed business status
-- Separate business and product reviews
-- Business recommendation system
-- Chat with local businesses
-- Reservation with merchant confirmation
-- Pickup with QR/collection code
-- Optional NearCart delivery
-- Saved items, recent activity and reservation history
-- Product request when an item cannot be found
-- Trending Near You / Popular in Your Area
-- Bazaar discovery and local specialties
-- Optional AI-assisted search, voice/image search and product alternatives
+## Features
 
-### Merchant / Shopkeeper
-- Business registration and claim-your-business flow
-- Verified digital business profile
-- Categories, subcategories and custom â€œOtherâ€ category
-- Business offerings: Product / Service / Food / Other
-- Product and service management
-- Optional stock and availability management
-- Price and offer management
-- Barcode-assisted product entry
-- AI-assisted product entry where available
-- Customer chat
-- Reservation management
-- Pickup / delivery handling
-- Review responses
-- Profile completeness and participation level
-- Discovery and activity analytics
+**Customers**
+- Search in everyday words, with typo handling, price limits and "near me"
+- Filters, sorting and a match score that explains its reasons
+- Map of nearby shops, with travel time and cost by foot, bike or car
+- Price comparison between local shops and sample online listings
+- Reservations with a countdown, 6-digit pickup code and receipt
+- Delivery, chat with shops, reviews, saved items, alerts and product requests
 
-### Business Owner
-- Multi-branch management
-- Branch switching
-- Consolidated and branch-level analytics
-- Inventory / product activity
-- Reservations and operational activity
-- Popular products and demand insights
+**Shopkeepers**
+- Today page, order handling and pickup code check
+- Products, services, offers and opening holidays
+- Stock counts with full history, barcode entry and low-stock advice
+- Replies to reviews, and a view of what people nearby search for
 
-### Delivery Partner
-- Delivery assignments
-- Pickup/drop locations
-- Navigation
-- Delivery status tracking
-- Earnings
-- Delivery history
+**Business owners**
+- All branches on one page, branch comparison, best sellers and staff activity
 
-### Admin
-- Business verification
-- Business claims
-- User and business management
-- Category management
-- Review/report moderation
-- Reservation and delivery oversight
-- Data-quality monitoring
-- Operational exceptions
+**Delivery partners**
+- Accept deliveries and complete them step by step
 
-## Main Functional Flow
+**Administrators**
+- Shop approval, user roles, product moderation and reports
+- Price monitoring, search trends and stock reliability
+- PDF and Excel exports, activity log and daily SQLite backup
 
-```text
-User Opens NearCart
-        ↓
-User Registration / Login
-        ↓
-Location Access / Location Selection
-        ↓
-Discover Nearby Businesses & Products
-        ↓
-Search / Filter / Compare Products
-        ↓
-View Product & Business Details
-        ↓
-Check Availability & Price
-        ↓
-Select Product / Add to Cart
-        ↓
-Place Order / Continue with Local Store
-        ↓
-Order Processing
-        ↓
-Order Status & Updates
-## Business Lifecycle
+See [docs/feature-check.md](docs/feature-check.md) for what has been tested.
 
-```text
-Business Registration
-        ↓
-Business Verification
-        ↓
-Store Profile Setup
-        ↓
-Product & Category Management
-        ↓
-Product Listing & Availability
-        ↓
-Customer Discovery
-        ↓
-Customer Interaction / Orders
-        ↓
-Order Fulfillment
-        ↓
-Business Performance Monitoring
-        ↓
-Profile & Product Updates
-        ↺
-```
+## Tech stack
 
-## Technology Stack
+| Part | Technology |
+| --- | --- |
+| Backend | Python, Flask 3.0 |
+| Database | SQLite by default, MySQL through PyMySQL; SQLAlchemy ORM |
+| Login and forms | Flask-Login, Flask-WTF (CSRF protection) |
+| Live chat | Flask-SocketIO, Socket.IO |
+| Pages | Jinja2, Tailwind CSS, JavaScript |
+| Maps | Leaflet, OpenStreetMap |
+| Reports and QR codes | ReportLab, openpyxl, qrcode |
 
-| Layer | Technology |
-|---|---|
-| Backend | Python + Flask 3.1.2 |
-| ORM | Flask-SQLAlchemy 3.1.1 |
-| Authentication | Flask-Login 0.6.3 |
-| Realtime | Flask-SocketIO 5.5.1 |
-| Database | MySQL |
-| MySQL Driver | PyMySQL 1.1.1 |
-| Templates | Jinja2 |
-| Frontend | HTML5 + Tailwind CSS + JavaScript |
-| Maps | Leaflet / Mapbox / Google Maps Platform |
-| Environment | python-dotenv 1.1.1 |
-| Server Support | Werkzeug 3.1.3 + eventlet 0.40.3 |
+Tailwind, Leaflet and Socket.IO load from a CDN, so the pages need an internet connection.
 
-**Python:** 3.x, using the version supported by the project environment.
+## Set up and run
 
-## Architecture
+You need Python 3 and Git. The app has been run on Python 3.14.
+
+1. Clone this repository and open its folder in a terminal.
+
+2. Create and activate a virtual environment.
+
+   Windows PowerShell:
+
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   ```
+
+   macOS or Linux:
+
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+
+3. Install the packages, add the demo data and start the app.
+
+   ```bash
+   pip install -r requirements.txt
+   python seed.py
+   python run.py
+   ```
+
+4. Open <http://localhost:3000>.
+
+`python seed.py` creates `nearcart.db` on your computer. That file is not stored in Git, so each computer has its own data.
+
+### Demo accounts
+
+Open the login page and choose **Try a demo account**. `python seed.py` also prints the logins. They are for local demos only.
+
+## Settings
+
+The app runs without any settings. To change them, copy `.env.example` to `.env` and edit it. Never commit `.env`.
+
+| Setting | Purpose |
+| --- | --- |
+| `SECRET_KEY` | Signs login sessions. Set a long random value for real use. |
+| `DATABASE_URL` | Leave unset for SQLite, or use `mysql+pymysql://USER:PASSWORD@HOST:3306/nearcart` |
+| `PORT` | Port to run on. The default is 3000. |
+| `SHOW_DEMO_ACCOUNTS` | Set to `0` to hide demo accounts on the login page |
+| `BACKUP_FOLDER` | Where SQLite backups are saved. The default is `backups/`. |
+| `MAP_PROVIDER`, `MAP_API_KEY` | Optional map settings. The default map needs no key. |
+| `AI_API_KEY` | Optional. The app works without it. |
+
+`run.py` starts a development server with debug mode on. Do not put it on the public internet as it is.
+
+## Project structure
 
 ```text
-Customer / Merchant / Owner / Delivery / Admin
-                    â†“
-               Flask Routes
-                    â†“
-              Service Layer
-                    â†“
-             SQLAlchemy ORM
-                    â†“
-                 MySQL
+app/
+  controllers/   Pages and form handling for each role
+  models/        Database tables
+  services/      Search, scoring, stock, delivery, reports and other logic
+  sockets/       Live chat events
+  templates/     HTML pages
+  static/        CSS, JavaScript and images
+docs/            Feature check
+config.py        Settings
+run.py           Starts the app
+seed.py          Adds demo data
+migrate.py       Adds missing database columns (also runs at startup)
+backup.py        Makes a SQLite backup
 ```
 
-Supporting services:
-
-```text
-Maps & Geolocation
-Realtime Chat / Notifications
-Search & Ranking
-Reservation / Delivery
-AI Modules (optional)
-Analytics / Activity Tracking
-```
-
-## Core Status Flows
-
-### Reservation
-`PENDING â†’ CONFIRMED â†’ READY â†’ FULFILLED`  
-Other states: `CANCELLED / EXPIRED`
-
-### Delivery
-`REQUESTED â†’ ASSIGNED â†’ ACCEPTED â†’ AT_SHOP â†’ PICKED_UP â†’ OUT_FOR_DELIVERY â†’ DELIVERED`  
-Other state: `CANCELLED`
-
-### Business Verification
-`PENDING â†’ APPROVED / REJECTED / CORRECTION_REQUIRED / SUSPENDED`
-
-### Business Claim
-`UNCLAIMED â†’ PENDING â†’ APPROVED / REJECTED`
-
-## Project Setup
+## Making changes
 
 ```bash
-python -m venv .venv
+git pull
+git checkout -b my-change
+# edit and test
+git add .
+git commit -m "Describe the change"
+git push -u origin my-change
 ```
 
-Activate the virtual environment, then install dependencies:
+Then open a pull request on GitHub. You can also edit a file directly on GitHub with the pencil button.
 
-```bash
-pip install -r requirements.txt
-```
+## Current limits
 
-Configure `.env`:
+- Online shop prices are sample listings, not live prices.
+- Online payment is a demo. No money moves.
+- "Add by photo" saves the photo but does not recognise the product.
+- Camera scanning, voice search and browser location need device permission. On a phone they also need HTTPS.
 
-```env
-DATABASE_URL=mysql+pymysql://USER:PASSWORD@HOST/DATABASE
-SECRET_KEY=your-secret-key
-MAP_API_KEY=your-map-key
-AI_API_KEY=optional
-```
-
-Seed the database:
-
-```bash
-python seed.py
-```
-
-Run the application:
-
-```bash
-python run.py
-```
-
-## Demo Roles
-
-- Customer
-- Shopkeeper / Merchant
-- Business Owner
-- Delivery Partner
-- Admin
-
-The demo dataset should cover local business types such as electronics, grocery, mechanic/service, restaurant and street food.
-
-## Important Design Principles
-
-- Local businesses can be discoverable even without live inventory.
-- Inventory is optional; offerings can represent products, services or food.
-- Do not claim guaranteed real-time stock without a true integration.
-- Show freshness so customers can judge availability.
-- Merchant workflows should stay simple and low-friction.
-- AI is optional and must have graceful non-AI fallbacks.
-- Pickup is a valid alternative to delivery where supported.
-- Trust comes from transparent verification, reviews, recommendations and freshness.
-- Sensitive verification documents and private customer data must remain protected.
-
-## Project Goal
-
-NearCart connects the physical local market with digital discovery:
-
-> **Find it nearby. Compare before you go.**
+Planned for later: demand prediction, billing machine (POS) connection, a real payment gateway, city dashboards, a mobile app and live marketplace prices.

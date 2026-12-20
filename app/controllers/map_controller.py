@@ -3,7 +3,7 @@ React/mobile frontend can reuse the same backend without rewriting logic."""
 from flask import Blueprint, jsonify, request, session
 from flask_login import login_required
 
-from app.services import search_service, map_service
+from app.services import search_service, map_service, travel_service
 from app.services.location_service import format_distance
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -25,6 +25,9 @@ def _shop_json(shop):
         "verified": shop.is_verified,
         "opening_time": shop.opening_time,
         "closing_time": shop.closing_time,
+        "open_now": shop.is_open_now,
+        "hours_label": shop.hours_label,
+        "crowd_estimate": shop.crowd_label,
         "url": f"/shop/{shop.id}",
     }
 
@@ -59,7 +62,7 @@ def shop_route(shop_id):
     mode = request.args.get("mode", "walking")
     if lat is None or lon is None:
         return jsonify({"error": "lat and lon are required"}), 400
-    preview = map_service.route_preview((lat, lon), (shop.latitude, shop.longitude), mode=mode)
+    preview = travel_service.route_between((lat, lon), (shop.latitude, shop.longitude), mode=mode)
     return jsonify(preview or {"error": "unable to compute route"})
 
 

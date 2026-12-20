@@ -36,6 +36,15 @@ class Reservation(db.Model):
     # Set once the reservation reaches FULFILLED (doc: digital receipt).
     receipt_number = db.Column(db.String(30), nullable=True, unique=True)
 
+    # Secure single-use pickup token, generated when a reservation is marked
+    # READY (spec P2 #20 QR pickup). The QR encodes this token; the shopkeeper
+    # scan verifies it and marks collection. pickup_token_used flips true on
+    # collection so a QR can never be replayed.
+    pickup_token = db.Column(db.String(64), nullable=True, unique=True, index=True)
+    # Short code the customer can read out when the camera is not available.
+    pickup_code = db.Column(db.String(8), nullable=True, index=True)
+    pickup_token_used = db.Column(db.Boolean, default=False, nullable=False)
+
     requested_at = db.Column(db.DateTime, default=utcnow)
     confirmed_at = db.Column(db.DateTime, nullable=True)
     ready_at = db.Column(db.DateTime, nullable=True)
