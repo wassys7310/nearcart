@@ -2,7 +2,9 @@
 
 **A digital layer for local markets.** Search once, compare nearby shops, reserve the item and collect it from the right shop.
 
-Built by Team Zyro.
+A team project by Team Zyro, started at the TEJAS Hackathon in September 2026.
+
+![NearCart home page](docs/screenshots/home.png)
 
 ## What it is
 
@@ -38,6 +40,8 @@ Stock counts depend on updates from shopkeepers, so NearCart shows how recently 
 - PDF and Excel exports, activity log and daily SQLite backup
 
 See [docs/feature-check.md](docs/feature-check.md) for what has been tested.
+
+![Search results with demo data](docs/screenshots/search.png)
 
 ## Tech stack
 
@@ -137,6 +141,12 @@ git push -u origin my-change
 ```
 
 Then open a pull request on GitHub. You can also edit a file directly on GitHub with the pencil button.
+
+## Team and credits
+
+- The hackathon version is in the [team repository](https://github.com/24f2006368/tejas26-team-zyro), made by [these contributors](https://github.com/24f2006368/tejas26-team-zyro/graphs/contributors).
+- My part ([Waseem Akram](https://github.com/wassys7310)) in that version: 30+ commits, mainly the customer pages, which are login, dashboard, search results, comparison, reservations and chat.
+- In December 2026 I continued the project in this repository. The missing files, extra features and new design were made with a lot of help from an AI coding assistant (Claude).
 
 ## Current limits
 
